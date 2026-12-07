@@ -1,0 +1,420 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="好きな試験を選んで、オリジナルの謎解きに挑戦できる試作サイト。">
+  <title>ちょっとおかしい謎解き模擬試験</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #faf9f5;
+      --ink: #252923;
+      --subtle: #565b52;
+      --rule: #d9d9cf;
+      --focus: #355a7c;
+      --serif: "Noto Serif JP", "Yu Mincho", YuMincho, "Hiragino Mincho ProN", serif;
+      --sans: "Noto Sans JP", "Yu Gothic", YuGothic, Meiryo, sans-serif;
+      --latin: "Georgia", "Times New Roman", serif;
+      font-family: var(--sans);
+      background: var(--paper);
+      color: var(--ink);
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; }
+    button, input { font: inherit; }
+    button { color: inherit; cursor: pointer; }
+    button:disabled { cursor: default; }
+    :focus-visible { outline: 2px solid var(--focus); outline-offset: 4px; }
+    [hidden] { display: none !important; }
+    .shell { width: min(100% - 56px, 1040px); margin-inline: auto; }
+    .masthead { min-height: 62px; display: flex; justify-content: space-between; align-items: center; gap: 1rem; border-bottom: 1px solid var(--rule); }
+    .masthead a { color: inherit; font-family: var(--serif); text-decoration: none; font-size: .875rem; }
+    .edition { color: var(--subtle); font-size: .75rem; white-space: nowrap; }
+    .intro { text-align: center; padding: 53px 0 25px; }
+    h1 { font-family: var(--serif); font-size: clamp(2rem, 4.2vw, 3.7rem); font-weight: 500; letter-spacing: .03em; line-height: 1.32; margin: 0; }
+    h1 span { display: block; }
+    h1 span:first-child { font-size: .66em; margin-bottom: .3em; }
+    .carousel { --card-width: clamp(206px, 25vw, 278px); --spread: clamp(155px, 21vw, 225px); }
+    .stage { position: relative; height: calc(var(--card-width) + 32px); overflow: hidden; overflow: clip; touch-action: pan-y; perspective: 1100px; cursor: grab; user-select: none; }
+    .stage.dragging, .stage.dragging .card { cursor: grabbing; }
+    .card { position: absolute; left: 50%; top: 8px; display: grid; grid-template-rows: auto 1fr auto; align-items: center; width: var(--card-width); aspect-ratio: 1.06; padding: 20px 22px; background: var(--card-color); border: 1px solid var(--card-line); border-radius: 10px; text-align: left; transform: translate3d(calc(-50% + var(--x)), var(--y), 0) rotateY(var(--rotation)) scale(var(--scale)); box-shadow: 0 5px 12px #3a3b3110; transition: transform 360ms cubic-bezier(.2,.72,.25,1), box-shadow 280ms; cursor: grab; }
+    .card[aria-pressed="true"] { box-shadow: 0 16px 25px -11px #33362931, 0 3px 6px #3336290d; }
+    .dragging .card { transition: none; }
+    .card-kind, .card-meta { font-size: .75rem; letter-spacing: .09em; color: #4d534b; }
+    .card-meta { border-top: 1px solid var(--card-line); padding-top: 12px; display: flex; gap: 15px; }
+    .card-name { display: block; font: 400 clamp(2.55rem, 5.3vw, 4.45rem)/.96 var(--latin); letter-spacing: -.065em; }
+    .card-tag { display: block; font-size: clamp(.76rem, 1.2vw, .875rem); margin-top: 13px; line-height: 1.65; }
+    .controls { display: flex; align-items: center; justify-content: center; gap: 20px; }
+    .arrow { display: grid; width: 45px; height: 44px; place-items: center; background: transparent; border: 1px solid var(--rule); }
+    .arrow:hover, .plain:hover { background: #eeeee6; }
+    .chevron { width: 8px; height: 8px; border-right: 1px solid; border-top: 1px solid; transform: rotate(45deg); margin-right: 3px; }
+    .arrow:first-child .chevron { transform: rotate(-135deg); margin-right: 0; margin-left: 3px; }
+    .count { font-family: var(--latin); font-size: .95rem; font-variant-numeric: tabular-nums; min-width: 52px; text-align: center; }
+    .gesture { text-align: center; color: var(--subtle); font-size: .75rem; margin: 10px 0 0; }
+    .touch-hint { display: none; }
+    .details { display: grid; grid-template-columns: minmax(0, 1fr) minmax(210px, 255px); gap: clamp(30px, 8vw, 106px); border-top: 1px solid var(--rule); margin: 28px auto 0; padding: 26px 0 35px; width: min(100%, 850px); }
+    .detail-label { margin: 0 0 5px; font-size: .8125rem; color: var(--subtle); }
+    .detail-title { margin: 0; font: 400 3rem/1.1 var(--latin); letter-spacing: -.055em; }
+    .description { line-height: 1.9; margin: 12px 0; }
+    details { margin-top: 12px; }
+    summary { width: fit-content; cursor: pointer; font-size: .875rem; min-height: 28px; }
+    .rules { padding-left: 1.25rem; margin: 4px 0; line-height: 1.9; font-size: .875rem; }
+    .details aside { padding-top: 3px; }
+    .specs { display: grid; grid-template-columns: 1fr 1fr; margin: 0 0 15px; padding-bottom: 13px; border-bottom: 1px solid var(--rule); }
+    .specs div + div { border-left: 1px solid var(--rule); padding-left: 18px; }
+    .specs dt { font-size: .8125rem; color: var(--subtle); margin-bottom: 3px; }
+    .specs dd { margin: 0; font-size: .9375rem; }
+    .specs strong { font: 400 1.8rem/1.1 var(--latin); margin-right: 4px; }
+    .primary, .plain { min-height: 45px; padding: 10px 16px; border: 1px solid #3b473d; font-size: .875rem; }
+    .primary { background: #3b473d; color: #fff; }
+    .primary:hover { background: #28332a; }
+    .details .primary { width: 100%; }
+    .plain { background: transparent; border-color: var(--rule); }
+    .note { font-size: .75rem; line-height: 1.65; color: var(--subtle); margin: 9px 0 0; }
+    footer { padding: 13px 0 20px; border-top: 1px solid var(--rule); color: var(--subtle); font-size: .75rem; }
+    .session { width: min(100%, 700px); margin: 48px auto 68px; }
+    .session h1 { font: 400 clamp(2.25rem, 7vw, 3.7rem)/1.1 var(--latin); letter-spacing: -.05em; }
+    .session-header { display: flex; align-items: end; justify-content: space-between; border-bottom: 1px solid var(--rule); padding-bottom: 20px; gap: 16px; }
+    .timer-label { display: block; font-size: .75rem; color: var(--subtle); text-align: right; }
+    .timer { font-size: 1.4rem; font-variant-numeric: tabular-nums; }
+    .question-title { font-size: 1rem; font-weight: 500; color: var(--subtle); margin: 25px 0 12px; }
+    .prompt { margin: 0 0 24px; line-height: 1.9; }
+    .answer-label { display: block; font-size: .875rem; }
+    .answer { display: block; width: 100%; max-width: 420px; min-height: 48px; border: 1px solid #a5ab9e; padding: 9px 12px; margin: 7px 0 25px; background: #fffefa; color: var(--ink); }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .actions .push { margin-left: auto; }
+    .session-message { margin-top: 18px; line-height: 1.7; }
+    .score { margin: 25px 0 8px; font: 400 2.4rem var(--latin); }
+    .review { list-style: none; padding: 0; margin: 22px 0 28px; }
+    .review li { border-top: 1px solid var(--rule); padding: 14px 0; overflow-wrap: anywhere; }
+    .review li:last-child { border-bottom: 1px solid var(--rule); }
+    .review p { margin: 5px 0 0; font-size: .875rem; line-height: 1.65; }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+    @media (max-width: 600px) {
+      .shell { width: calc(100% - 32px); }
+      .masthead { min-height: 54px; }
+      .masthead a { font-size: .75rem; }
+      .intro { padding: 36px 0 21px; }
+      .carousel { margin-inline: -16px; --card-width: clamp(202px, 56vw, 257px); --spread: clamp(133px, 39vw, 190px); }
+      .card { padding: 16px 17px; }
+      .details { grid-template-columns: 1fr; gap: 19px; margin-top: 23px; padding-top: 22px; }
+      .details aside { max-width: 100%; }
+      .session { margin-top: 33px; }
+    }
+    @media (pointer: coarse) {
+      .desktop-hint { display: none; }
+      .touch-hint { display: inline; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .card { transition: none; }
+    }
+  </style>
+</head>
+<body>
+  <header class="shell masthead">
+    <a href="#" id="home-link">ちょっとおかしい謎解き模擬試験</a>
+    <span class="edition">試作版</span>
+  </header>
+  <main class="shell">
+    <div id="home">
+      <div class="intro"><h1><span>ちょっとおかしい</span><span>謎解き模擬試験</span></h1></div>
+      <section class="carousel" id="carousel" aria-label="試験一覧" aria-roledescription="カルーセル">
+        <div class="stage" id="stage"></div>
+        <div class="controls">
+          <button type="button" class="arrow" id="previous" aria-label="前の試験"><span class="chevron" aria-hidden="true"></span></button>
+          <span class="count" id="count" aria-hidden="true"></span>
+          <button type="button" class="arrow" id="next" aria-label="次の試験"><span class="chevron" aria-hidden="true"></span></button>
+        </div>
+        <p class="gesture"><span class="desktop-hint">ドラッグ・左右の矢印キーで切り替え</span><span class="touch-hint">左右にスワイプして切り替え</span></p>
+        <span class="sr-only" id="selection-status" role="status"></span>
+      </section>
+      <section class="details" id="details" aria-labelledby="detail-title">
+        <div>
+          <p class="detail-label">試験概要</p>
+          <h2 class="detail-title" id="detail-title" lang="en"></h2>
+          <p class="description" id="description"></p>
+          <details id="rule-details"><summary>試験ルール（仮）</summary><ul class="rules" id="rules"></ul></details>
+        </div>
+        <aside aria-label="試験仕様と受検">
+          <dl class="specs">
+            <div><dt>制限時間（仮）</dt><dd><strong id="duration"></strong>分</dd></div>
+            <div><dt>問題数（仮）</dt><dd><strong id="total"></strong>問</dd></div>
+          </dl>
+          <button type="button" class="primary" id="start">デモを受検する</button>
+          <p class="note" id="demo-note"></p>
+        </aside>
+      </section>
+    </div>
+    <section class="session" id="session" aria-labelledby="session-title" hidden>
+      <header class="session-header">
+        <div><p class="detail-label">受検デモ</p><h1 id="session-title" lang="en" tabindex="-1"></h1></div>
+        <div id="clock"><span class="timer-label">残り時間</span><span role="timer" class="timer" id="timer"></span></div>
+      </header>
+      <form id="quiz" novalidate>
+        <h2 class="question-title" id="question-title" tabindex="-1"></h2>
+        <p class="prompt" id="prompt"></p>
+        <label class="answer-label" for="answer">解答</label>
+        <input class="answer" id="answer" aria-describedby="prompt" autocomplete="off" maxlength="80" enterkeyhint="done">
+        <div class="actions">
+          <button type="button" class="plain" id="back-question">前の問題</button>
+          <button type="button" class="plain" id="next-question">次の問題</button>
+          <button type="submit" class="primary push" id="submit">提出して採点</button>
+        </div>
+        <p class="note" id="quiz-note"></p>
+      </form>
+      <div id="results" hidden>
+        <h2 class="score" id="score" tabindex="-1"></h2>
+        <p class="session-message" id="result-message"></p>
+        <ol class="review" id="review"></ol>
+      </div>
+      <button type="button" class="plain" id="return">試験一覧に戻る</button>
+    </section>
+  </main>
+  <footer class="shell">オリジナル謎解きの試作サイト</footer>
+  <script>
+    const exams = [
+      {
+        name: 'Speed', kind: '早解き', tag: '簡単だし、試験時間は5分でいいよね。',
+        color: '#e9eef0', line: '#c8d3d8', minutes: 5, total: 30, demoSeconds: 60,
+        description: '短い謎を次々に解く早解き試験。解く順番は自由です。少し詰まったら、次の問題に進むのも手です。',
+        rules: ['問題は自由な順番で解答できます。', '誤答による減点はありません。', '時間切れで自動提出されます。'],
+        questions: [
+          { prompt: '「かみ」「しか」「ほん」。それぞれの最後の文字を順につなぐと、どんな果物になる？', answers: ['みかん', '蜜柑'], explanation: '「かみ」の「み」、「しか」の「か」、「ほん」の「ん」で「みかん」です。' },
+          { prompt: '「あき」「いと」「うら」。最初の文字は「あいう」。では、最後の文字を同じ順番で読むと？', answers: ['きとら'], explanation: '「あき」の「き」、「いと」の「と」、「うら」の「ら」をつなぎます。' },
+          { prompt: '左から順に「空・木・水・月・火」。左から2番目と、右から2番目を順につなぐと？', answers: ['木月', 'きつき'], explanation: '左から2番目は「木」、右から2番目は「月」です。' }
+        ]
+      },
+      {
+        name: 'Deep', kind: 'じっくり', tag: 'たった5問です。時間はたっぷりあります。',
+        color: '#e9ede4', line: '#cbd4c4', minutes: 30, total: 5, demoSeconds: 180,
+        description: '手がかりを一つずつ組み合わせて解く試験。最初に思いついた答えが、すべての条件を満たすか確かめてみてください。',
+        rules: ['問題は自由な順番で解答できます。', '全問同じ配点です。', '時間切れで自動提出されます。'],
+        questions: [
+          { prompt: '箱は赤・青・白の3つ。鍵は1つの箱にだけ入っています。赤い箱には「鍵は青にある」、青い箱には「鍵はこの箱にない」、白い箱には「鍵は赤にない」と書かれています。正しい札が1枚だけなら、鍵の入った箱は何色？', answers: ['赤', 'あか', '赤色', 'あかいろ'], explanation: '赤と青の札は互いに反対なので、どちらかが必ず正解です。白の札も正しいと2枚になるため、白の札は誤り。鍵は赤にあります。' },
+          { prompt: 'アオ、ユイ、ソラが1列に並びました。ユイは両端にいません。アオはソラより後ろにいます。先頭は誰？', answers: ['ソラ'], explanation: 'ユイは真ん中です。アオが後ろにいるので、残った先頭はソラです。' }
+        ]
+      },
+      {
+        name: 'Order', kind: '順番固定', tag: '前の問題には、もう戻れません。',
+        color: '#f2e9e1', line: '#decec0', minutes: 12, total: 10, demoSeconds: 90, forwardOnly: true,
+        description: '問題を1問ずつ順番に解く試験。次の問題に進むと、前の解答は確定します。空欄のまま進むこともできます。',
+        rules: ['一度進んだら前の問題には戻れません。', '空欄の問題もそのまま確定します。', '時間切れで自動提出されます。'],
+        questions: [
+          { prompt: '「ねこ」の2文字を逆から読むと？', answers: ['こね'], explanation: '後ろから「こ」「ね」の順に読みます。' },
+          { prompt: '「えういあ」を逆から読むと「あいうえ」。その次に来る1文字は？', answers: ['お'], explanation: '五十音のあ行を順に並べると「あいうえお」です。' },
+          { prompt: '「すみれ」の「す」と「れ」を入れ替えたあと、最後の1文字を消すと？', answers: ['れみ'], explanation: '入れ替えると「れみす」。最後の「す」を消すと「れみ」が残ります。' }
+        ]
+      }
+    ];
+
+    const get = id => document.getElementById(id);
+    const stage = get('stage');
+    const quiz = get('quiz');
+    const answer = get('answer');
+    const loop = index => (index + exams.length) % exams.length;
+    const pad = value => String(value).padStart(2, '0');
+    const cards = exams.map((exam, index) => {
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className = 'card';
+      card.setAttribute('aria-controls', 'details');
+      card.style.setProperty('--card-color', exam.color);
+      card.style.setProperty('--card-line', exam.line);
+      card.innerHTML = `<span class="card-kind">${exam.kind}</span><span><span class="card-name" lang="en">${exam.name}</span><span class="card-tag">${exam.tag}</span></span><span class="card-meta"><span>${exam.minutes}分</span><span>${exam.total}問</span><span>仮仕様</span></span>`;
+      card.addEventListener('click', () => select(index));
+      stage.append(card);
+      return card;
+    });
+    let selected = 0;
+    let gesture;
+    let attempt;
+
+    function positionCards(drag = 0) {
+      for (const [index, card] of cards.entries()) {
+        const relative = loop(index - selected + 1) - 1;
+        const offset = relative + drag;
+        const distance = Math.min(1.5, Math.abs(offset));
+        card.style.setProperty('--x', `calc(${offset} * var(--spread))`);
+        card.style.setProperty('--y', `${distance * 17}px`);
+        card.style.setProperty('--rotation', `${offset * -13}deg`);
+        card.style.setProperty('--scale', 1 - distance * .14);
+        card.style.zIndex = String(Math.round(150 - distance * 80));
+      }
+    }
+
+    function select(index, focusCard = false) {
+      selected = loop(index);
+      const exam = exams[selected];
+      positionCards();
+      cards.forEach((card, i) => card.setAttribute('aria-pressed', String(i === selected)));
+      get('count').textContent = `${pad(selected + 1)} / ${pad(exams.length)}`;
+      get('selection-status').textContent = `${exam.name}を選択。${selected + 1}件目、全${exams.length}件。`;
+      get('detail-title').textContent = exam.name;
+      get('description').textContent = exam.description;
+      get('duration').textContent = exam.minutes;
+      get('total').textContent = exam.total;
+      get('rules').replaceChildren(...exam.rules.map(rule => Object.assign(document.createElement('li'), { textContent: rule })));
+      get('demo-note').textContent = `デモは${exam.demoSeconds}秒・全${exam.questions.length}問。`;
+      if (focusCard) cards[selected].focus({ preventScroll: true });
+    }
+
+    stage.addEventListener('pointerdown', event => {
+      if (!event.isPrimary || event.button !== 0) return;
+      gesture = { id: event.pointerId, x: event.clientX, y: event.clientY, start: performance.now(), active: false };
+    });
+
+    window.addEventListener('pointermove', event => {
+      if (gesture?.id !== event.pointerId) return;
+      const dx = event.clientX - gesture.x;
+      const dy = event.clientY - gesture.y;
+      if (!gesture.active) {
+        if (Math.abs(dx) < 8 || Math.abs(dx) < Math.abs(dy)) return;
+        gesture.active = true;
+        stage.setPointerCapture(event.pointerId);
+        stage.classList.add('dragging');
+      }
+      positionCards(Math.max(-.83, Math.min(.83, dx / (cards[0].offsetWidth * .8))));
+    });
+
+    function finishGesture(event) {
+      if (gesture?.id !== event.pointerId) return;
+      const { x, start, active } = gesture;
+      gesture = undefined;
+      stage.classList.remove('dragging');
+      if (!active) return;
+      const dx = event.clientX - x;
+      const quick = performance.now() - start < 230;
+      if (event.type === 'pointerup' && Math.abs(dx) >= (quick ? 27 : 48)) {
+        select(selected - Math.sign(dx));
+      } else {
+        positionCards();
+      }
+    }
+    window.addEventListener('pointerup', finishGesture);
+    window.addEventListener('pointercancel', finishGesture);
+    stage.addEventListener('lostpointercapture', finishGesture);
+    get('previous').addEventListener('click', () => select(selected - 1));
+    get('next').addEventListener('click', () => select(selected + 1));
+    window.addEventListener('keydown', event => {
+      if (get('home').hidden || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      const direction = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
+      if (!direction) return;
+      event.preventDefault();
+      select(selected + direction, stage.contains(document.activeElement));
+    });
+
+    function normalize(value) {
+      return value.normalize('NFKC').toLowerCase().replace(/[\s、。]/gu, '')
+        .replace(/[ァ-ヶ]/gu, letter => String.fromCharCode(letter.charCodeAt(0) - 0x60));
+    }
+
+    function showQuestion() {
+      const { exam, index, answers } = attempt;
+      const last = index === exam.questions.length - 1;
+      get('question-title').textContent = `第${index + 1}問 / 全${exam.questions.length}問`;
+      get('prompt').textContent = exam.questions[index].prompt;
+      answer.value = answers[index];
+      get('back-question').hidden = exam.forwardOnly || index === 0;
+      get('next-question').hidden = last;
+      get('submit').hidden = exam.forwardOnly && !last;
+    }
+
+    function updateTimer() {
+      const seconds = Math.max(0, Math.ceil((attempt.deadline - Date.now()) / 1000));
+      get('timer').textContent = `${pad(Math.floor(seconds / 60))}:${pad(seconds % 60)}`;
+      if (seconds === 0) finish(true);
+    }
+
+    function start() {
+      const exam = exams[selected];
+      attempt = { exam, index: 0, answers: exam.questions.map(() => ''), deadline: Date.now() + exam.demoSeconds * 1000 };
+      get('home').hidden = true;
+      get('session').hidden = false;
+      get('clock').hidden = false;
+      get('results').hidden = true;
+      get('return').textContent = '受検を中断して戻る';
+      quiz.hidden = false;
+      get('session-title').textContent = exam.name;
+      get('quiz-note').textContent = exam.forwardOnly ? '次の問題へ進むと、解答が確定します。' : '提出後に正答と解説を確認できます。';
+      showQuestion();
+      attempt.timer = window.setInterval(updateTimer, 200);
+      updateTimer();
+      window.scrollTo(0, 0);
+      get('session-title').focus({ preventScroll: true });
+    }
+
+    function moveQuestion(step) {
+      if (Date.now() >= attempt.deadline) return finish(true);
+      const target = attempt.index + step;
+      if (target < 0 || target >= attempt.exam.questions.length || (step < 0 && attempt.exam.forwardOnly)) return;
+      attempt.answers[attempt.index] = answer.value;
+      attempt.index = target;
+      showQuestion();
+      get('question-title').focus();
+    }
+
+    function finish(expired = false) {
+      if (!attempt || quiz.hidden) return;
+      if (!expired) attempt.answers[attempt.index] = answer.value;
+      clearInterval(attempt.timer);
+      const { exam, answers } = attempt;
+      let hits = 0;
+      get('review').replaceChildren(...exam.questions.map((question, index) => {
+        const submitted = answers[index].trim();
+        const correct = question.answers.some(expected => normalize(expected) === normalize(submitted));
+        hits += Number(correct);
+        const row = document.createElement('li');
+        const heading = Object.assign(document.createElement('strong'), { textContent: `第${index + 1}問　${correct ? '正解' : submitted ? '不正解' : '未解答'}` });
+        const values = Object.assign(document.createElement('p'), { textContent: `解答 ${submitted || '―'} ／ 正答 ${question.answers[0]}` });
+        const explanation = Object.assign(document.createElement('p'), { textContent: question.explanation });
+        row.append(heading, values, explanation);
+        return row;
+      }));
+      get('score').textContent = `${hits} / ${exam.questions.length} 問正解`;
+      get('result-message').textContent = expired ? '制限時間に達したため、自動で提出しました。' : '解答を提出しました。';
+      quiz.hidden = true;
+      get('clock').hidden = true;
+      get('results').hidden = false;
+      get('return').textContent = '試験一覧に戻る';
+      get('score').focus();
+    }
+
+    function goHome() {
+      if (!attempt) return;
+      if (!quiz.hidden && !window.confirm('受検を中断しますか？ 入力した解答は破棄されます。')) return;
+      clearInterval(attempt.timer);
+      attempt = undefined;
+      get('session').hidden = true;
+      get('home').hidden = false;
+      get('start').focus();
+    }
+
+    get('start').addEventListener('click', start);
+    get('return').addEventListener('click', goHome);
+    get('home-link').addEventListener('click', event => {
+      event.preventDefault();
+      if (attempt) goHome();
+      else window.scrollTo(0, 0);
+    });
+    get('back-question').addEventListener('click', () => moveQuestion(-1));
+    get('next-question').addEventListener('click', () => moveQuestion(1));
+    answer.addEventListener('input', () => {
+      if (Date.now() < attempt.deadline) attempt.answers[attempt.index] = answer.value;
+      else finish(true);
+    });
+    answer.addEventListener('keydown', event => {
+      if (event.key === 'Enter' && !event.isComposing) event.preventDefault();
+    });
+    quiz.addEventListener('submit', event => {
+      event.preventDefault();
+      if (get('submit').hidden) return;
+      finish(Date.now() >= attempt.deadline);
+    });
+    document.addEventListener('visibilitychange', () => {
+      if (attempt && !quiz.hidden) updateTimer();
+    });
+    select(0);
+  </script>
+</body>
+</html>

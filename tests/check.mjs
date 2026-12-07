@@ -1,0 +1,98 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
+
+class Element {
+  constructor() {
+    this.listeners = new Map();
+    this.children = [];
+    this.attributes = new Map();
+    this.properties = new Map();
+    this.style = { setProperty: (key, value) => this.properties.set(key, value) };
+    this.classList = new Set();
+    this.classList.remove = name => this.classList.delete(name);
+    this.offsetWidth = 268;
+    this.value = '';
+  }
+  addEventListener(type, listener) { this.listeners.set(type, listener); }
+  emit(type, settings = {}) { this.listeners.get(type)?.({ type, preventDefault() {}, ...settings }); }
+  setAttribute(key, value) { this.attributes.set(key, value); }
+  append(...children) { this.children.push(...children); }
+  replaceChildren(...children) { this.children = children; }
+  contains(child) { return this.children.includes(child); }
+  setPointerCapture(id) { this.captured = id; }
+  focus() { document.activeElement = this; }
+}
+
+const html = readFileSync(new URL('../docs/index.html', import.meta.url), 'utf8');
+const elements = new Map([...html.matchAll(/\bid="([^"]+)"/g)].map(([, id]) => [id, new Element()]));
+const get = id => {
+  assert.ok(elements.has(id), `Missing element ${id}`);
+  return elements.get(id);
+};
+const document = Object.assign(new Element(), { getElementById: get, createElement: () => new Element() });
+const window = Object.assign(new Element(), { scrollTo() {}, setInterval() { return 1; }, confirm() { return true; } });
+let now = 0;
+vm.runInNewContext(html.match(/<script>([\s\S]+)<\/script>/)[1], {
+  document, window, performance: { now: () => now }, Date: { now: () => now }, clearInterval() {}
+});
+
+function selection(name, minutes, count) {
+  assert.equal(get('detail-title').textContent, name);
+  assert.equal(get('duration').textContent, minutes);
+  assert.equal(get('total').textContent, count);
+  const centered = get('stage').children.filter(card => card.attributes.get('aria-pressed') === 'true');
+  assert.equal(centered.length, 1);
+  assert.equal(centered[0].properties.get('--scale'), 1);
+  assert.match(centered[0].innerHTML, new RegExp(name));
+}
+
+function swipe(pointerType, dx) {
+  const pointer = { pointerId: 2, isPrimary: true, button: 0, clientY: 40, pointerType };
+  get('stage').emit('pointerdown', { ...pointer, clientX: 160 });
+  window.emit('pointermove', { ...pointer, clientX: 160 + dx });
+  assert.equal(get('stage').captured, pointer.pointerId);
+  window.emit('pointerup', { ...pointer, clientX: 160 + dx });
+}
+
+selection('Speed', 5, 30);
+get('next').emit('click');
+selection('Deep', 30, 5);
+window.emit('keydown', { key: 'ArrowRight' });
+selection('Order', 12, 10);
+swipe('mouse', -105);
+selection('Speed', 5, 30);
+swipe('touch', 105);
+selection('Order', 12, 10);
+get('stage').children[0].emit('click');
+selection('Speed', 5, 30);
+
+get('start').emit('click');
+assert.equal(get('timer').textContent, '01:00');
+get('answer').value = 'ミカン';
+get('answer').emit('input');
+get('next-question').emit('click');
+get('answer').value = '違う';
+get('answer').emit('input');
+get('back-question').emit('click');
+assert.equal(get('answer').value, 'ミカン');
+get('quiz').emit('submit');
+assert.equal(get('score').textContent, '1 / 3 問正解');
+assert.deepEqual(get('review').children.map(row => row.children[0].textContent), ['第1問　正解', '第2問　不正解', '第3問　未解答']);
+get('return').emit('click');
+selection('Speed', 5, 30);
+
+get('previous').emit('click');
+get('start').emit('click');
+assert.equal(get('back-question').hidden, true);
+assert.equal(get('submit').hidden, true);
+get('answer').value = 'こね';
+get('answer').emit('input');
+get('next-question').emit('click');
+get('back-question').emit('click');
+assert.match(get('question-title').textContent, /第2問/);
+now += 90_000;
+document.emit('visibilitychange');
+assert.match(get('result-message').textContent, /自動で提出/);
+assert.equal(get('score').textContent, '1 / 3 問正解');
+console.log('Pass: card selection, pointer and keyboard handling, central snap state, content synchronization, answer retention, scoring, forward-only navigation, and timed submission.');
