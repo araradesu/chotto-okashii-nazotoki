@@ -243,13 +243,20 @@
     const exams = [
       {
         name: 'Speed', kind: '早解き', tag: '簡単だし、試験時間は5分でいいよね。',
-        color: '#e9eef0', line: '#c8d3d8', minutes: 5, total: 30, demoSeconds: 60,
+        color: '#e9eef0', line: '#c8d3d8', minutes: 5, total: 10,
         description: '短い謎を次々に解く早解き試験。解く順番は自由です。少し詰まったら、次の問題に進むのも手です。',
         rules: ['問題は自由な順番で解答できます。', '誤答による減点はありません。', '時間切れで自動提出されます。'],
         questions: [
-          { image: 'images/speed-01.png', alt: '左向きの矢印に「しいかはえたこ」と書かれている。', points: 2, answers: ['かいし'], explanation: '矢印の向きに沿って右から読むと「こたえはかいし」になります。' },
+          { image: 'images/speed-01.png', alt: '左向きの矢印に「しいかはえたこ」と書かれている。', points: 2, answers: ['かいし', '開始', '怪死', '懐紙', '解止', '会誌', '海士', '改氏', '回視', '介詞', '海市', '会子', '会試', '回賜', '戒師', '改詩', '會試', '芥子', '開市'], explanation: '矢印の向きに沿って右から読むと「こたえはかいし」になります。' },
           { image: 'images/speed-02.png', alt: '頭に葉を載せたタヌキの絵。その下に「たかたたふぇた」と書かれている。', points: 2, answers: ['かふぇ'], explanation: 'タヌキを「た抜き」と読み、「た」の字を取り除きます。' },
-          { image: 'images/speed-03.png', alt: '3行3列のマスと、最下段の中央の下に追加の1マス。点線は、左から上段中央を通って上の「赤」へ、左から中段左を通って下の「玉」へ、右から中段右を通って下の「？」へ向かう。', points: 2, answers: ['はら'] }
+          { image: 'images/speed-03.png', alt: '3行3列のマスと、最下段の中央の下に追加の1マス。点線は、左から上段中央を通って上の「赤」へ、左から中段左を通って下の「玉」へ、右から中段右を通って下の「？」へ向かう。', points: 2, answers: ['はら', '腹', '原', '胎', '肚'] },
+          { image: 'images/speed-04.png', alt: '5マスの列が4段。上から「は□ふ□□」「あ□□□お」「□し□□そ」「か□□け□」。下向きの矢印が上から順に5、3、4、2番目のマスを通る。', points: 2, answers: ['宝石', '宝籍', 'ほうせき'] },
+          { image: 'images/speed-05.png', alt: '十字の点線が入った枠が二つ。左の枠に「日」と「寺」、右の枠に「言」と「十」。答えは二字熟語。', points: 2, answers: ['時計', 'とけい'] },
+          { image: 'images/speed-06.png', alt: 'シカ、カニ、はてな、くしを時計回りに矢印でつないだ図。答えは2文字。', points: 2, answers: ['肉', 'にく', '二駆'] },
+          { image: 'images/speed-07.png', alt: 'ト音記号と五線譜。最初の音符は一番下の線、2、3個目は下から2本目の線、4個目はその一つ上の間にある。最初の2音をつなぐ連桁に「味噌」、後半の2音の連桁に「？」。', points: 2, answers: ['空', 'そら', '宙', '昊'] },
+          { image: 'images/speed-08.png', alt: '左から7列。赤枠の縦2マス、下段に3がある縦2マス、上段だけの1マス、下段に2がある縦2マス、縦2マスが二列、青枠の上段1マスに1。「123が表す国は？」。', points: 2, answers: ['どいつ'] },
+          { image: 'images/speed-09.png', alt: '「呼吸は無いんだ」「今の問題番号を表す単語を二つ消せ」「残った3文字の魚が答え」。', points: 2, answers: ['こはだ', '小鰭'] },
+          { image: 'images/speed-10.png', alt: '下向きの矢印で「…」「オルカ」「枯れ木」「？」「区分け」「…」が上から順につながっている。', points: 2, answers: ['記録', '季肋', '鬼籙', 'きろく'] }
         ]
       },
       {
@@ -325,7 +332,8 @@
       get('duration').textContent = exam.minutes;
       get('total').textContent = exam.total;
       get('rules').replaceChildren(...exam.rules.map(rule => Object.assign(document.createElement('li'), { textContent: rule })));
-      get('demo-note').textContent = `デモは${exam.demoSeconds}秒・全${exam.questions.length}問。`;
+      const demoTime = exam.demoSeconds ? `${exam.demoSeconds}秒` : `${exam.minutes}分`;
+      get('demo-note').textContent = `デモは${demoTime}・全${exam.questions.length}問。`;
       if (focusCard) cards[selected].focus({ preventScroll: true });
     }
 
@@ -394,6 +402,17 @@
       get('previous-question').disabled = !canMoveQuestion(index - 1);
       get('next-question').disabled = !canMoveQuestion(index + 1);
       updateQuestionList();
+      revealCurrentQuestion();
+    }
+
+    function revealCurrentQuestion() {
+      const list = get('question-list');
+      if (!(list.scrollWidth > list.clientWidth || list.scrollHeight > list.clientHeight)) return;
+      const bounds = list.getBoundingClientRect();
+      const current = list.children[attempt.index].getBoundingClientRect();
+      const x = Math.min(0, current.left - bounds.left) || Math.max(0, current.right - bounds.left - list.clientWidth);
+      const y = Math.min(0, current.top - bounds.top) || Math.max(0, current.bottom - bounds.top - list.clientHeight);
+      if (x || y) list.scrollBy(x, y);
     }
 
     function updateQuestionList() {
@@ -422,7 +441,8 @@
 
     function start() {
       const exam = exams[selected];
-      attempt = { exam, index: 0, answers: exam.questions.map(() => ''), marked: new Set(), deadline: Date.now() + exam.demoSeconds * 1000 };
+      const seconds = exam.demoSeconds ?? exam.minutes * 60;
+      attempt = { exam, index: 0, answers: exam.questions.map(() => ''), marked: new Set(), deadline: Date.now() + seconds * 1000 };
       get('question-list').replaceChildren(...exam.questions.map((question, index) => {
         const button = document.createElement('button');
         const number = document.createElement('span');

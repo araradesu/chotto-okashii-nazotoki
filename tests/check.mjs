@@ -62,22 +62,27 @@ function swipe(pointerType, dx) {
   window.emit('pointerup', { ...pointer, clientX: 160 + dx });
 }
 
-selection('Speed', 5, 30);
+selection('Speed', 5, 10);
 get('next').emit('click');
 selection('Deep', 30, 5);
 window.emit('keydown', { key: 'ArrowRight' });
 selection('Order', 12, 10);
 swipe('mouse', -105);
-selection('Speed', 5, 30);
+selection('Speed', 5, 10);
 swipe('touch', 105);
 selection('Order', 12, 10);
 get('stage').children[0].emit('click');
-selection('Speed', 5, 30);
+selection('Speed', 5, 10);
 
 get('start').emit('click');
-assert.equal(get('timer').textContent, '01:00');
+assert.equal(get('timer').textContent, '05:00');
 const questionButtons = () => get('question-list').children;
-assert.equal(questionButtons().length, 3);
+assert.equal(questionButtons().length, 10);
+for (const [index, button] of questionButtons().entries()) {
+  const filename = `images/speed-${String(index + 1).padStart(2, '0')}.png`;
+  assert.equal(button.children[2].src, filename);
+  assert.ok(readFileSync(new URL(`../docs/${filename}`, import.meta.url)).length > 0);
+}
 assert.equal(questionButtons()[0].attributes.get('aria-current'), 'step');
 assert.equal(questionButtons()[0].attributes.get('data-answered'), 'false');
 assert.equal(get('question-image').src, 'images/speed-01.png');
@@ -122,12 +127,17 @@ assert.equal(get('question-image').src, 'images/speed-02.png');
 get('answer').value = 'かふぇ';
 get('confirm-answer').emit('click');
 assert.equal(get('question-image').src, 'images/speed-03.png');
-assert.equal(get('next-question').disabled, true);
+assert.equal(get('next-question').disabled, false);
 get('answer').value = 'はら';
 get('answer').emit('input');
 assert.equal(questionButtons()[2].attributes.get('data-answered'), 'false');
 get('confirm-answer').emit('click');
+for (const response of ['宝籍', 'トケイ', '二駆', '昊', 'ドイツ', '小鰭', 'キロク']) {
+  get('answer').value = response;
+  get('confirm-answer').emit('click');
+}
 assert.equal(get('quiz').hidden, false);
+assert.equal(get('next-question').disabled, true);
 questionButtons()[0].emit('click');
 assert.equal(get('answer').value, 'カイシ');
 assert.equal(get('mark-question').attributes.get('aria-pressed'), 'true');
@@ -135,11 +145,21 @@ get('mark-question').emit('click');
 assert.equal(get('mark-question').attributes.get('aria-pressed'), 'false');
 get('answer').value = '未確定の変更';
 get('end-exam').emit('click');
-assert.equal(get('score').textContent, '3 / 3 問正解');
-assert.equal(get('points-score').textContent, '6 / 6 点');
-assert.deepEqual(get('review').children.map(row => row.children[0].textContent), ['第1問　正解（2 / 2点）', '第2問　正解（2 / 2点）', '第3問　正解（2 / 2点）']);
+assert.equal(get('score').textContent, '10 / 10 問正解');
+assert.equal(get('points-score').textContent, '20 / 20 点');
+assert.deepEqual(get('review').children.map(row => row.children[0].textContent), Array.from({ length: 10 }, (_, index) => `第${index + 1}問　正解（2 / 2点）`));
 get('return').emit('click');
-selection('Speed', 5, 30);
+selection('Speed', 5, 10);
+
+for (const response of ['何奴', '独逸']) {
+  get('start').emit('click');
+  questionButtons()[7].emit('click');
+  get('answer').value = response;
+  get('confirm-answer').emit('click');
+  get('end-exam').emit('click');
+  assert.equal(get('review').children[7].children[0].textContent, '第8問　不正解（0 / 2点）');
+  get('return').emit('click');
+}
 
 get('previous').emit('click');
 get('start').emit('click');
