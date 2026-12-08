@@ -76,50 +76,45 @@
     .session { --exam-header: 76px; margin: 0 auto; }
     .session h1 { font: 600 clamp(2rem, 5vw, 3.15rem)/1 var(--sans); letter-spacing: -.04em; }
     .session-header { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 20px; min-height: var(--exam-header); border-bottom: 1px solid var(--rule); padding: 8px clamp(12px, 2vw, 30px); background: var(--paper); }
-    .session-identity { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px 15px; }
-    .session-identity .detail-label { margin: 0; }
     .session-tools { display: flex; gap: clamp(14px, 4vw, 36px); align-items: center; }
     .session-tools .plain { white-space: nowrap; }
     .timer-label { display: block; font-size: .75rem; color: var(--subtle); }
-    .timer { display: block; color: #384c43; font: 500 clamp(1.65rem, 4vw, 2.55rem)/1 var(--sans); font-variant-numeric: tabular-nums; }
+    .timer { display: block; color: #384c43; font: 700 clamp(1.65rem, 4vw, 2.55rem)/1 var(--sans); font-variant-numeric: tabular-nums; }
     .exam-workspace { display: grid; grid-template-columns: minmax(0, 1fr) clamp(185px, 16vw, 274px); grid-template-areas: "question index"; }
     .question-index { grid-area: index; position: sticky; top: var(--exam-header); align-self: start; min-height: calc(100svh - var(--exam-header)); min-width: 0; border-inline-start: 1px solid var(--rule); background: #f4f4ee; }
     .question-list { display: grid; max-height: calc(100dvh - var(--exam-header)); overflow: auto; }
-    .question-link { display: grid; grid-template-columns: 2rem minmax(0, 1fr) auto; align-items: center; gap: 8px; min-height: 62px; padding: 5px 10px; border: 0; border-bottom: 1px solid var(--rule); background: #fffefa; text-align: left; }
+    .question-link { display: grid; grid-template-columns: 2.5rem minmax(0, 1fr) auto; align-items: center; gap: 8px; min-height: 72px; padding: 8px 12px; border: 0; border-bottom: 1px solid var(--rule); background: #fffefa; text-align: left; }
     .question-link:focus-visible { outline-offset: -3px; }
     .question-link:hover:enabled { background: #eeeee6; }
     .question-link[data-answered="true"] { background: #e6e6e6; }
     .question-link[aria-current="step"] { box-shadow: inset 3px 0 #537261; }
     .question-link[aria-current="step"] .question-number { color: #365a48; }
     .question-link:disabled { opacity: .65; }
-    .question-number { font: 500 1.25rem/1 var(--sans); font-variant-numeric: tabular-nums; }
-    .question-meta { display: grid; gap: 3px; min-width: 0; }
-    .question-points, .question-flag { color: var(--subtle); font-size: .75rem; }
-    .question-answer { font-size: .8125rem; line-height: 1.35; overflow-wrap: anywhere; }
-    .question-thumb { display: block; width: clamp(44px, 5vw, 60px); height: auto; aspect-ratio: 1; object-fit: contain; border: 1px solid var(--rule); }
+    .question-number { font: 700 clamp(1.5rem, 1.6vw, 1.875rem)/1 var(--sans); font-variant-numeric: tabular-nums; }
+    .question-meta { display: grid; gap: 4px; min-width: 0; }
+    .question-points { color: var(--subtle); font-size: .9375rem; }
+    .question-answer { font-size: 1rem; line-height: 1.35; overflow-wrap: anywhere; }
+    .question-thumb { display: block; width: clamp(48px, 5.5vw, 64px); height: auto; aspect-ratio: 1; object-fit: contain; border: 1px solid var(--rule); }
     .question-area { grid-area: question; min-width: 0; }
-    .question-stage { --step-column: clamp(48px, 7vw, 110px); min-height: max(300px, calc(100svh - var(--exam-header) - 102px)); display: grid; grid-template-columns: var(--step-column) minmax(0, 1fr) var(--step-column); align-items: center; justify-items: center; padding: 12px 0; background: #e9ece5; }
+    .question-stage { --step-column: clamp(48px, 7vw, 110px); min-height: clamp(320px, calc(100svh - var(--exam-header) - 192px), 760px); display: grid; grid-template-columns: var(--step-column) minmax(0, 1fr) var(--step-column); align-items: center; justify-items: center; padding: 16px 0; background: #e9ece5; }
     .question-step { display: grid; place-items: center; inline-size: 44px; block-size: 52px; border: 1px solid #9daa9c; color: #365a48; background: var(--paper); }
     .question-step:hover:enabled { background: #fffefa; }
     .question-step:disabled { opacity: .35; }
     .question-step:first-child .chevron { transform: rotate(-135deg); margin-right: 0; margin-left: 3px; }
     .question-sheet { width: min(100%, 645px); min-height: 240px; display: grid; align-content: center; gap: 20px; padding: clamp(24px, 5vw, 60px); background: #fffefa; border: 1px solid #e1e2d8; box-shadow: 0 8px 22px #3443380d; }
-    .question-sheet:has(#question-image:not([hidden])) { position: relative; width: min(100%, 70svh, 720px); min-height: 0; gap: 0; padding: 0; background: transparent; border: 0; box-shadow: none; }
+    .question-sheet:has(#question-image:not([hidden])) { position: relative; width: min(100%, 62svh, 664px); min-height: 0; gap: 0; padding: 0; background: transparent; border: 0; box-shadow: none; }
     .question-image { display: block; width: 100%; height: auto; aspect-ratio: 1; border: 1px solid #e1e2d8; box-shadow: 0 8px 22px #3443380d; }
     .outgoing-question-image { position: absolute; inset: 0; pointer-events: none; }
     .question-title { font-size: .875rem; font-weight: 500; color: var(--subtle); margin: 0; scroll-margin-top: 100px; }
     .prompt { margin: 0; font-size: clamp(1.03rem, 2vw, 1.32rem); line-height: 1.9; }
-    .answer-area { background: var(--paper); padding: 6px clamp(8px, 1.4vw, 20px) 0; }
-    .answer-line { display: flex; align-items: stretch; gap: 10px; }
-    .answer { display: block; width: 100%; min-width: 0; min-height: 48px; border: 1px solid #929d90; padding: 9px 12px; background: #fffefa; color: var(--ink); }
-    .answer-line .primary { flex-shrink: 0; min-width: 104px; }
+    .answer-area { width: min(100%, 1152px); margin-inline: auto; padding: 24px 24px 48px; }
+    .answer-line { display: flex; align-items: stretch; gap: 16px; }
+    .answer { display: block; width: 100%; min-width: 0; min-height: 56px; border: 1px solid #929d90; padding: 8px 16px; background: #fffefa; color: var(--ink); font-size: clamp(1rem, 1.2vw, 1.125rem); }
+    .answer-line .primary { flex-shrink: 0; min-width: 112px; font-size: 1rem; }
     .answer:disabled { background: #efefe9; color: #63695f; opacity: 1; }
     .answer-line[data-locked="true"] .primary { background: transparent; color: #384c43; }
     .answer-line[data-locked="true"] .primary:hover { background: #e5ebe4; }
     .answer-line .primary:disabled { background: #e5e6df; border-color: #d3d6cb; color: #5e645a; }
-    .answer-actions { display: flex; align-items: center; margin-top: 2px; }
-    .answer-actions .plain { border-color: transparent; padding-inline: 8px; }
-    .answer-actions #mark-question[aria-pressed="true"] { background: #e5ebe4; color: #2e473c; border-color: #a9baa9; }
     .session:has(#quiz[hidden]) { width: min(100% - 32px, 760px); margin-bottom: 38px; }
     .session:has(#quiz[hidden]) .session-header { padding-inline: 0; }
     .session-message { margin-top: 18px; line-height: 1.7; }
@@ -140,17 +135,20 @@
       .details aside { max-width: 100%; }
       .session { --exam-header: 65px; }
       .session-header { gap: 8px; padding: 8px 12px; }
-      .session-identity { display: grid; gap: 3px; }
       .session-tools { gap: 9px; }
       .session-tools .plain { padding-inline: 8px; font-size: .75rem; }
       .exam-workspace { grid-template-columns: minmax(0, 1fr); grid-template-areas: "index" "question"; }
       .question-index { position: static; min-height: 0; border-inline-start: 0; }
       .question-list { grid-auto-flow: column; grid-auto-columns: minmax(126px, 1fr); max-height: none; }
-      .question-link { gap: 5px; grid-template-columns: auto minmax(0, 1fr) auto; border-inline-end: 1px solid var(--rule); padding-inline: 6px; }
+      .question-link { gap: 4px; grid-template-columns: auto minmax(0, 1fr) auto; min-height: 64px; border-inline-end: 1px solid var(--rule); padding-inline: 8px; }
+      .question-number { font-size: 1.375rem; }
+      .question-points, .question-answer { font-size: .875rem; }
+      .question-thumb { width: 44px; }
       .question-stage { --step-column: 46px; min-height: min(76vw, 375px); padding-block: 8px; }
       .question-sheet { min-height: 205px; gap: 13px; }
-      .answer-line { gap: 6px; }
-      .answer-line .primary { min-width: 88px; padding-inline: 10px; }
+      .answer-area { padding: 16px 12px 32px; }
+      .answer-line { gap: 8px; }
+      .answer-line .primary { min-width: 88px; padding-inline: 8px; }
     }
     @media (pointer: coarse) {
       .desktop-hint { display: none; }
@@ -198,7 +196,7 @@
     </div>
     <section class="session" id="session" aria-labelledby="session-title" hidden>
       <header class="session-header">
-        <div class="session-identity"><h1 id="session-title" lang="en" tabindex="-1"></h1><p class="detail-label">受検デモ</p></div>
+        <h1 id="session-title" lang="en" tabindex="-1"></h1>
         <div class="session-tools">
           <div id="clock"><span class="timer-label">残り時間</span><span role="timer" class="timer" id="timer"></span></div>
           <button type="button" class="plain" id="end-exam">検定を終了する</button>
@@ -226,9 +224,6 @@
               <div class="answer-line" id="answer-line">
                 <input class="answer" id="answer" aria-describedby="question-title" placeholder="答えを入力" autocomplete="off" maxlength="80" enterkeyhint="done">
                 <button type="button" class="primary" id="confirm-answer" disabled>解答する</button>
-              </div>
-              <div class="answer-actions">
-                <button type="button" class="plain" id="mark-question" aria-pressed="false">あとで解く</button>
               </div>
             </div>
           </div>
@@ -406,7 +401,6 @@
       get('prompt').hidden = !prompt;
       answer.value = answers[index];
       updateAnswerState();
-      get('mark-question').hidden = Boolean(exam.forwardOnly);
       get('previous-question').disabled = !canMoveQuestion(index - 1);
       get('next-question').disabled = !canMoveQuestion(index + 1);
       updateQuestionList();
@@ -432,21 +426,18 @@
     }
 
     function updateQuestionList() {
-      const { index, answers, marked } = attempt;
+      const { index, answers } = attempt;
       [...get('question-list').children].forEach((button, questionIndex) => {
         const submitted = answers[questionIndex].trim();
-        const flagged = marked.has(questionIndex);
-        const [points, value, flag] = button.children[1].children;
+        const [points, value] = button.children[1].children;
         value.textContent = submitted;
         value.hidden = !submitted;
-        flag.hidden = !flagged;
         const label = submitted ? ` 解答 ${submitted}` : '';
-        button.setAttribute('aria-label', `第${questionIndex + 1}問 配点${points.textContent}${label}${flagged ? '・あとで解く' : ''}`);
+        button.setAttribute('aria-label', `第${questionIndex + 1}問 配点${points.textContent}${label}`);
         button.setAttribute('data-answered', String(Boolean(submitted)));
         button.setAttribute('aria-current', questionIndex === index ? 'step' : 'false');
         button.disabled = questionIndex !== index && !canMoveQuestion(questionIndex);
       });
-      get('mark-question').setAttribute('aria-pressed', String(marked.has(index)));
     }
 
     function updateTimer() {
@@ -458,14 +449,13 @@
     function start() {
       const exam = exams[selected];
       const seconds = exam.demoSeconds ?? exam.minutes * 60;
-      attempt = { exam, index: 0, answers: exam.questions.map(() => ''), marked: new Set(), deadline: Date.now() + seconds * 1000 };
+      attempt = { exam, index: 0, answers: exam.questions.map(() => ''), deadline: Date.now() + seconds * 1000 };
       get('question-list').replaceChildren(...exam.questions.map((question, index) => {
         const button = document.createElement('button');
         const number = document.createElement('span');
         const meta = document.createElement('span');
         const points = document.createElement('span');
         const value = document.createElement('span');
-        const flag = document.createElement('span');
         button.type = 'button';
         button.className = 'question-link';
         number.className = 'question-number';
@@ -474,9 +464,7 @@
         points.className = 'question-points';
         points.textContent = `${question.points ?? 1}点`;
         value.className = 'question-answer';
-        flag.className = 'question-flag';
-        flag.textContent = 'あとで解く';
-        meta.append(points, value, flag);
+        meta.append(points, value);
         button.append(number, meta);
         if (question.image) {
           const thumb = document.createElement('img');
@@ -635,14 +623,6 @@
     get('end-exam').addEventListener('click', () => {
       if (Date.now() >= attempt.deadline) return finish(true);
       if (window.confirm('検定を終了しますか？ 確定した解答で採点します。')) finish(Date.now() >= attempt.deadline);
-    });
-    get('mark-question').addEventListener('click', () => {
-      if (Date.now() >= attempt.deadline) return finish(true);
-      if (attempt.exam.forwardOnly) return;
-      const { marked, index } = attempt;
-      if (marked.has(index)) marked.delete(index);
-      else marked.add(index);
-      updateQuestionList();
     });
     quiz.addEventListener('submit', event => event.preventDefault());
     document.addEventListener('visibilitychange', () => {

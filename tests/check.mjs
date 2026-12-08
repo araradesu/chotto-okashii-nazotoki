@@ -31,6 +31,7 @@ class Element {
 }
 
 const html = readFileSync(new URL('../docs/index.html', import.meta.url), 'utf8');
+assert.doesNotMatch(html, /受検デモ|あとで解く|mark-question/);
 const elements = new Map([...html.matchAll(/\bid="([^"]+)"/g)].map(([, id]) => [id, new Element()]));
 const get = id => {
   assert.ok(elements.has(id), `Missing element ${id}`);
@@ -90,8 +91,6 @@ assert.equal(get('question-image').src, 'images/speed-01.png');
 assert.equal(questionButtons()[0].children[2].src, 'images/speed-01.png');
 assert.equal(get('previous-question').disabled, true);
 assert.equal(get('next-question').disabled, false);
-get('mark-question').emit('click');
-assert.equal(get('mark-question').attributes.get('aria-pressed'), 'true');
 get('answer').value = 'カイシ';
 get('answer').emit('input');
 assert.equal(get('confirm-answer').disabled, false);
@@ -138,9 +137,8 @@ assert.equal(questionButtons()[0].attributes.get('data-answered'), 'false');
 get('answer').value = 'カイシ';
 get('confirm-answer').emit('click');
 assert.equal(questionButtons()[0].attributes.get('data-answered'), 'true');
-assert.match(questionButtons()[0].attributes.get('aria-label'), /配点2点.*カイシ.*あとで解く/);
+assert.match(questionButtons()[0].attributes.get('aria-label'), /配点2点.*カイシ/);
 answerAnimation().onfinish();
-assert.equal(get('mark-question').attributes.get('aria-pressed'), 'false');
 assert.equal(get('question-image').src, 'images/speed-02.png');
 get('answer').value = 'かふぇ';
 get('confirm-answer').emit('click');
@@ -163,9 +161,6 @@ assert.equal(get('answer').disabled, true);
 questionButtons()[0].emit('click');
 assert.equal(get('answer').value, 'カイシ');
 assert.equal(get('answer').disabled, true);
-assert.equal(get('mark-question').attributes.get('aria-pressed'), 'true');
-get('mark-question').emit('click');
-assert.equal(get('mark-question').attributes.get('aria-pressed'), 'false');
 get('answer').value = '未確定の変更';
 get('end-exam').emit('click');
 assert.equal(get('score').textContent, '10 / 10 問正解');
@@ -186,7 +181,6 @@ for (const response of ['何奴', '独逸']) {
 
 get('previous').emit('click');
 get('start').emit('click');
-assert.equal(get('mark-question').hidden, true);
 assert.equal(questionButtons()[1].disabled, false);
 assert.equal(questionButtons()[2].disabled, true);
 questionButtons()[2].emit('click');
