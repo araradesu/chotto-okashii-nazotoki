@@ -112,7 +112,11 @@
     .answer-area { background: var(--paper); padding: 6px clamp(8px, 1.4vw, 20px) 0; }
     .answer-line { display: flex; align-items: stretch; gap: 10px; }
     .answer { display: block; width: 100%; min-width: 0; min-height: 48px; border: 1px solid #929d90; padding: 9px 12px; background: #fffefa; color: var(--ink); }
-    .answer-line .primary { flex-shrink: 0; }
+    .answer-line .primary { flex-shrink: 0; min-width: 104px; }
+    .answer:disabled { background: #efefe9; color: #63695f; opacity: 1; }
+    .answer-line[data-locked="true"] .primary { background: transparent; color: #384c43; }
+    .answer-line[data-locked="true"] .primary:hover { background: #e5ebe4; }
+    .answer-line .primary:disabled { background: #e5e6df; border-color: #d3d6cb; color: #5e645a; }
     .answer-actions { display: flex; align-items: center; margin-top: 2px; }
     .answer-actions .plain { border-color: transparent; padding-inline: 8px; }
     .answer-actions #mark-question[aria-pressed="true"] { background: #e5ebe4; color: #2e473c; border-color: #a9baa9; }
@@ -146,7 +150,7 @@
       .question-stage { --step-column: 46px; min-height: min(76vw, 375px); padding-block: 8px; }
       .question-sheet { min-height: 205px; gap: 13px; }
       .answer-line { gap: 6px; }
-      .answer-line .primary { padding-inline: 10px; }
+      .answer-line .primary { min-width: 88px; padding-inline: 10px; }
     }
     @media (pointer: coarse) {
       .desktop-hint { display: none; }
@@ -219,9 +223,9 @@
             </div>
             <div class="answer-area">
               <label class="sr-only" for="answer">解答</label>
-              <div class="answer-line">
+              <div class="answer-line" id="answer-line">
                 <input class="answer" id="answer" aria-describedby="question-title" placeholder="答えを入力" autocomplete="off" maxlength="80" enterkeyhint="done">
-                <button type="button" class="primary" id="confirm-answer">解答する</button>
+                <button type="button" class="primary" id="confirm-answer" disabled>解答する</button>
               </div>
               <div class="answer-actions">
                 <button type="button" class="plain" id="mark-question" aria-pressed="false">あとで解く</button>
@@ -286,9 +290,12 @@
     const stage = get('stage');
     const quiz = get('quiz');
     const answer = get('answer');
+    const answerLine = get('answer-line');
+    const answerButton = get('confirm-answer');
     const questionImage = get('question-image');
     const outgoingQuestionImage = get('outgoing-question-image');
     let questionMotion = [];
+    let answerMotion;
     const loop = index => (index + exams.length) % exams.length;
     const pad = value => String(value).padStart(2, '0');
     const cards = exams.map((exam, index) => {
@@ -398,11 +405,20 @@
       get('prompt').textContent = prompt ?? '';
       get('prompt').hidden = !prompt;
       answer.value = answers[index];
+      updateAnswerState();
       get('mark-question').hidden = Boolean(exam.forwardOnly);
       get('previous-question').disabled = !canMoveQuestion(index - 1);
       get('next-question').disabled = !canMoveQuestion(index + 1);
       updateQuestionList();
       revealCurrentQuestion();
+    }
+
+    function updateAnswerState() {
+      const locked = Boolean(attempt.answers[attempt.index]);
+      answer.disabled = locked;
+      answerLine.setAttribute('data-locked', String(locked));
+      answerButton.textContent = locked ? 'リセット' : '解答する';
+      answerButton.disabled = !locked && !answer.value.trim();
     }
 
     function revealCurrentQuestion() {
@@ -501,8 +517,8 @@
     function animateQuestionImage(previousSrc, direction) {
       if (!previousSrc || questionImage.hidden || !questionImage.animate || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
       const rest = { transform: 'translateX(0)', opacity: 1 };
-      const exit = { transform: `translateX(${direction * 32}px)`, opacity: 0 };
-      const entry = { transform: `translateX(${-direction * 32}px)`, opacity: 0 };
+      const exit = { transform: `translateX(${-direction * 32}px)`, opacity: 0 };
+      const entry = { transform: `translateX(${direction * 32}px)`, opacity: 0 };
       outgoingQuestionImage.src = previousSrc;
       outgoingQuestionImage.hidden = false;
       const leaving = outgoingQuestionImage.animate([rest, exit], { duration: 112, easing: 'ease-in', fill: 'both' });
@@ -516,6 +532,7 @@
     function moveQuestion(target) {
       if (Date.now() >= attempt.deadline) return finish(true);
       if (!canMoveQuestion(target)) return;
+      stopAnswerMotion();
       const direction = Math.sign(target - attempt.index);
       const previousSrc = questionImage.hidden ? '' : questionImage.currentSrc || questionImage.src;
       stopQuestionMotion();
@@ -529,6 +546,7 @@
       if (!attempt || quiz.hidden) return;
       clearInterval(attempt.timer);
       stopQuestionMotion();
+      stopAnswerMotion();
       const { exam, answers } = attempt;
       let hits = 0;
       let score = 0;
@@ -576,13 +594,44 @@
       if (attempt) goHome();
       else window.scrollTo(0, 0);
     });
-    get('confirm-answer').addEventListener('click', () => {
+    function stopAnswerMotion() {
+      answerMotion?.cancel();
+      answerMotion = undefined;
+    }
+
+    function confirmOrResetAnswer() {
       if (Date.now() >= attempt.deadline) return finish(true);
-      const { exam, index, answers } = attempt;
-      answers[index] = answer.value.trim();
-      if (index + 1 < exam.questions.length) moveQuestion(index + 1);
-      else updateQuestionList();
-    });
+      const { index, answers } = attempt;
+      if (answers[index]) {
+        stopAnswerMotion();
+        answers[index] = '';
+        answer.value = '';
+        updateAnswerState();
+        updateQuestionList();
+        answer.focus();
+        return;
+      }
+      const value = answer.value.trim();
+      if (!value) return;
+      answers[index] = value;
+      answer.value = value;
+      updateAnswerState();
+      updateQuestionList();
+      if (!answerLine.animate || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+        moveQuestion(index + 1);
+        return;
+      }
+      const animation = answerLine.animate([{ opacity: .55 }, { opacity: 1 }], { duration: 400, easing: 'ease-out' });
+      answerMotion = animation;
+      animation.onfinish = () => {
+        if (answerMotion !== animation) return;
+        answerMotion = undefined;
+        moveQuestion(index + 1);
+      };
+    }
+
+    answer.addEventListener('input', updateAnswerState);
+    answerButton.addEventListener('click', confirmOrResetAnswer);
     get('end-exam').addEventListener('click', () => {
       if (Date.now() >= attempt.deadline) return finish(true);
       if (window.confirm('検定を終了しますか？ 確定した解答で採点します。')) finish(Date.now() >= attempt.deadline);
