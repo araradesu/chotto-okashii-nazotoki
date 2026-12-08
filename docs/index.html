@@ -112,7 +112,6 @@
     .answer-line .primary { flex-shrink: 0; }
     .answer-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin-top: 8px; }
     .answer-actions .plain { border-color: transparent; padding-inline: 8px; }
-    .answer-actions #submit { margin-left: auto; }
     .answer-actions #mark-question[aria-pressed="true"] { background: #e5ebe4; color: #2e473c; border-color: #a9baa9; }
     .session:has(#quiz[hidden]) { max-width: 760px; }
     .session-message { margin-top: 18px; line-height: 1.7; }
@@ -195,7 +194,8 @@
         <div class="session-identity"><h1 id="session-title" lang="en" tabindex="-1"></h1><p class="detail-label">受検デモ</p></div>
         <div class="session-tools">
           <div id="clock"><span class="timer-label">残り時間</span><span role="timer" class="timer" id="timer"></span></div>
-          <button type="button" class="plain" id="return">試験一覧に戻る</button>
+          <button type="button" class="plain" id="end-exam">検定を終了する</button>
+          <button type="button" class="plain" id="return" hidden>試験一覧に戻る</button>
         </div>
       </header>
       <form id="quiz" novalidate>
@@ -216,14 +216,11 @@
               <label class="answer-label" for="answer">解答</label>
               <div class="answer-line">
                 <input class="answer" id="answer" aria-describedby="question-title" placeholder="答えを入力" autocomplete="off" maxlength="80" enterkeyhint="done">
-                <button type="button" class="primary" id="next-question">次の問題</button>
+                <button type="button" class="primary" id="confirm-answer">解答する</button>
               </div>
               <div class="answer-actions">
                 <button type="button" class="plain" id="mark-question" aria-pressed="false">あとで解く</button>
-                <button type="button" class="plain" id="back-question">前の問題</button>
-                <button type="submit" class="plain" id="submit">提出して採点</button>
               </div>
-              <p class="note" id="quiz-note"></p>
             </div>
           </div>
         </div>
@@ -263,8 +260,8 @@
       {
         name: 'Order', kind: '順番固定', tag: '前の問題には、もう戻れません。',
         color: '#f2e9e1', line: '#decec0', minutes: 12, total: 10, demoSeconds: 90, forwardOnly: true,
-        description: '問題を1問ずつ順番に解く試験。次の問題に進むと、前の解答は確定します。空欄のまま進むこともできます。',
-        rules: ['一度進んだら前の問題には戻れません。', '空欄の問題もそのまま確定します。', '時間切れで自動提出されます。'],
+        description: '問題を1問ずつ順番に解く試験。「解答する」で確定して次へ進めます。問題一覧から次の問題を選ぶと、未解答のまま進めます。',
+        rules: ['一度進んだら前の問題には戻れません。', '「解答する」を押した解答を採点します。', '時間切れで自動提出されます。'],
         questions: [
           { prompt: '「ねこ」の2文字を逆から読むと？', answers: ['こね'], explanation: '後ろから「こ」「ね」の順に読みます。' },
           { prompt: '「えういあ」を逆から読むと「あいうえ」。その次に来る1文字は？', answers: ['お'], explanation: '五十音のあ行を順に並べると「あいうえお」です。' },
@@ -376,7 +373,6 @@
 
     function showQuestion() {
       const { exam, index, answers } = attempt;
-      const last = index === exam.questions.length - 1;
       get('question-title').textContent = `第${index + 1}問 / 全${exam.questions.length}問`;
       const { image, alt, prompt } = exam.questions[index];
       const picture = get('question-image');
@@ -388,10 +384,6 @@
       get('prompt').hidden = !prompt;
       answer.value = answers[index];
       get('mark-question').hidden = Boolean(exam.forwardOnly);
-      get('back-question').hidden = exam.forwardOnly || index === 0;
-      get('next-question').hidden = last;
-      get('submit').hidden = exam.forwardOnly && !last;
-      get('submit').className = last ? 'primary' : 'plain';
       updateQuestionList();
     }
 
@@ -401,16 +393,16 @@
         const submitted = answers[questionIndex].trim();
         const flagged = marked.has(questionIndex);
         const [points, value, flag] = button.children[1].children;
-        value.textContent = submitted || '未入力';
+        value.textContent = submitted;
+        value.hidden = !submitted;
         flag.hidden = !flagged;
-        const label = submitted ? `解答 ${submitted}` : '未入力';
-        button.setAttribute('aria-label', `第${questionIndex + 1}問 配点${points.textContent} ${label}${flagged ? '・あとで解く' : ''}`);
+        const label = submitted ? ` 解答 ${submitted}` : '';
+        button.setAttribute('aria-label', `第${questionIndex + 1}問 配点${points.textContent}${label}${flagged ? '・あとで解く' : ''}`);
         button.setAttribute('data-answered', String(Boolean(submitted)));
         button.setAttribute('aria-current', questionIndex === index ? 'step' : 'false');
-        button.disabled = Boolean(exam.forwardOnly && questionIndex !== index);
+        button.disabled = Boolean(exam.forwardOnly && questionIndex !== index && questionIndex !== index + 1);
       });
       get('mark-question').setAttribute('aria-pressed', String(marked.has(index)));
-      get('next-question').textContent = answers[index].trim() ? '解答して次へ' : '次の問題';
     }
 
     function updateTimer() {
@@ -448,19 +440,17 @@
           thumb.alt = '';
           button.append(thumb);
         }
-        button.addEventListener('click', () => {
-          if (!exam.forwardOnly) moveQuestion(index - attempt.index);
-        });
+        button.addEventListener('click', () => moveQuestion(index));
         return button;
       }));
       get('home').hidden = true;
       get('session').hidden = false;
       get('clock').hidden = false;
       get('results').hidden = true;
-      get('return').textContent = '受検を中断';
+      get('end-exam').hidden = false;
+      get('return').hidden = true;
       quiz.hidden = false;
       get('session-title').textContent = exam.name;
-      get('quiz-note').textContent = exam.forwardOnly ? '次の問題へ進むと、解答が確定します。' : '提出後に正答と解説を確認できます。';
       showQuestion();
       attempt.timer = window.setInterval(updateTimer, 200);
       updateTimer();
@@ -468,11 +458,10 @@
       get('session-title').focus({ preventScroll: true });
     }
 
-    function moveQuestion(step) {
+    function moveQuestion(target) {
       if (Date.now() >= attempt.deadline) return finish(true);
-      const target = attempt.index + step;
-      if (target < 0 || target >= attempt.exam.questions.length || (step < 0 && attempt.exam.forwardOnly)) return;
-      attempt.answers[attempt.index] = answer.value;
+      const { exam, index } = attempt;
+      if (target === index || target < 0 || target >= exam.questions.length || (exam.forwardOnly && target !== index + 1)) return;
       attempt.index = target;
       showQuestion();
       get('question-title').focus();
@@ -480,7 +469,6 @@
 
     function finish(expired = false) {
       if (!attempt || quiz.hidden) return;
-      if (!expired) attempt.answers[attempt.index] = answer.value;
       clearInterval(attempt.timer);
       const { exam, answers } = attempt;
       let hits = 0;
@@ -507,14 +495,13 @@
       quiz.hidden = true;
       get('clock').hidden = true;
       get('results').hidden = false;
-      get('return').textContent = '試験一覧に戻る';
+      get('end-exam').hidden = true;
+      get('return').hidden = false;
       get('score').focus();
     }
 
     function goHome() {
-      if (!attempt) return;
-      if (!quiz.hidden && !window.confirm('受検を中断しますか？ 入力した解答は破棄されます。')) return;
-      clearInterval(attempt.timer);
+      if (!attempt || !quiz.hidden) return;
       attempt = undefined;
       get('session').hidden = true;
       get('home').hidden = false;
@@ -528,8 +515,17 @@
       if (attempt) goHome();
       else window.scrollTo(0, 0);
     });
-    get('back-question').addEventListener('click', () => moveQuestion(-1));
-    get('next-question').addEventListener('click', () => moveQuestion(1));
+    get('confirm-answer').addEventListener('click', () => {
+      if (Date.now() >= attempt.deadline) return finish(true);
+      const { exam, index, answers } = attempt;
+      answers[index] = answer.value.trim();
+      if (index + 1 < exam.questions.length) moveQuestion(index + 1);
+      else updateQuestionList();
+    });
+    get('end-exam').addEventListener('click', () => {
+      if (Date.now() >= attempt.deadline) return finish(true);
+      if (window.confirm('検定を終了しますか？ 確定した解答で採点します。')) finish(Date.now() >= attempt.deadline);
+    });
     get('mark-question').addEventListener('click', () => {
       if (Date.now() >= attempt.deadline) return finish(true);
       if (attempt.exam.forwardOnly) return;
@@ -538,19 +534,7 @@
       else marked.add(index);
       updateQuestionList();
     });
-    answer.addEventListener('input', () => {
-      if (Date.now() >= attempt.deadline) return finish(true);
-      attempt.answers[attempt.index] = answer.value;
-      updateQuestionList();
-    });
-    answer.addEventListener('keydown', event => {
-      if (event.key === 'Enter' && !event.isComposing) event.preventDefault();
-    });
-    quiz.addEventListener('submit', event => {
-      event.preventDefault();
-      if (get('submit').hidden) return;
-      finish(Date.now() >= attempt.deadline);
-    });
+    quiz.addEventListener('submit', event => event.preventDefault());
     document.addEventListener('visibilitychange', () => {
       if (attempt && !quiz.hidden) updateTimer();
     });
