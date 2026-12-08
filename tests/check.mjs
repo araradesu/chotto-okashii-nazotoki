@@ -8,6 +8,7 @@ class Element {
     this.children = [];
     this.attributes = new Map();
     this.properties = new Map();
+    this.animations = [];
     this.style = { setProperty: (key, value) => this.properties.set(key, value) };
     this.classList = new Set();
     this.classList.remove = name => this.classList.delete(name);
@@ -22,6 +23,11 @@ class Element {
   contains(child) { return this.children.includes(child); }
   setPointerCapture(id) { this.captured = id; }
   focus() { document.activeElement = this; }
+  animate(keyframes, timing) {
+    const animation = { keyframes, timing, cancel() { this.cancelled = true; } };
+    this.animations.push(animation);
+    return animation;
+  }
 }
 
 const html = readFileSync(new URL('../docs/index.html', import.meta.url), 'utf8');
@@ -31,7 +37,8 @@ const get = id => {
   return elements.get(id);
 };
 const document = Object.assign(new Element(), { getElementById: get, createElement: () => new Element() });
-const window = Object.assign(new Element(), { scrollTo() {}, setInterval() { return 1; }, confirm() { return true; } });
+let reduceMotion = false;
+const window = Object.assign(new Element(), { scrollTo() {}, setInterval() { return 1; }, confirm() { return true; }, matchMedia() { return { matches: reduceMotion }; } });
 let now = 0;
 vm.runInNewContext(html.match(/<script>([\s\S]+)<\/script>/)[1], {
   document, window, performance: { now: () => now }, Date: { now: () => now }, clearInterval() {}
@@ -85,7 +92,26 @@ assert.equal(questionButtons()[0].attributes.get('data-answered'), 'false');
 assert.doesNotMatch(questionButtons()[0].attributes.get('aria-label'), /カイシ|未入力/);
 get('next-question').emit('click');
 assert.equal(questionButtons()[1].attributes.get('aria-current'), 'step');
+const outgoingImage = get('outgoing-question-image');
+const mainImage = get('question-image');
+const outgoingFrames = () => outgoingImage.animations.at(-1).keyframes;
+const incomingFrames = () => mainImage.animations.at(-1).keyframes;
+assert.equal(outgoingImage.src, 'images/speed-01.png');
+assert.match(outgoingFrames()[1].transform, /\(32px\)/);
+assert.match(incomingFrames()[0].transform, /\(32px\)/);
+const interruptedAnimation = mainImage.animations.at(-1);
 get('previous-question').emit('click');
+assert.equal(interruptedAnimation.cancelled, true);
+assert.match(outgoingFrames()[1].transform, /\(-32px\)/);
+assert.match(incomingFrames()[0].transform, /\(-32px\)/);
+mainImage.animations.at(-1).onfinish();
+assert.equal(outgoingImage.hidden, true);
+reduceMotion = true;
+const animationCount = mainImage.animations.length;
+get('next-question').emit('click');
+get('previous-question').emit('click');
+assert.equal(mainImage.animations.length, animationCount);
+reduceMotion = false;
 assert.equal(get('answer').value, '');
 get('answer').value = 'カイシ';
 get('confirm-answer').emit('click');
