@@ -481,11 +481,12 @@
     function animateQuestionImage(previousSrc, direction) {
       if (!previousSrc || questionImage.hidden || !questionImage.animate || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
       const rest = { transform: 'translateX(0)', opacity: 1 };
-      const offset = { transform: `translateX(${direction * 32}px)`, opacity: 0 };
+      const exit = { transform: `translateX(${direction * 32}px)`, opacity: 0 };
+      const entry = { transform: `translateX(${-direction * 32}px)`, opacity: 0 };
       outgoingQuestionImage.src = previousSrc;
       outgoingQuestionImage.hidden = false;
-      const leaving = outgoingQuestionImage.animate([rest, offset], { duration: 112, easing: 'ease-in', fill: 'both' });
-      const entering = questionImage.animate([offset, rest], { delay: 112, duration: 160, easing: 'ease-out', fill: 'both' });
+      const leaving = outgoingQuestionImage.animate([rest, exit], { duration: 112, easing: 'ease-in', fill: 'both' });
+      const entering = questionImage.animate([entry, rest], { delay: 112, duration: 160, easing: 'ease-out', fill: 'both' });
       questionMotion = [leaving, entering];
       entering.onfinish = () => {
         if (questionMotion[1] === entering) stopQuestionMotion();
