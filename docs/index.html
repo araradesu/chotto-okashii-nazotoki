@@ -109,8 +109,16 @@
     .prompt { margin: 0; font-size: clamp(1.03rem, 2vw, 1.32rem); line-height: 1.9; }
     .answer-area { width: min(100%, 1152px); margin-inline: auto; padding: 24px 24px 48px; }
     .answer-line { display: flex; align-items: stretch; gap: 16px; }
+    .text-answer { flex: 1; min-width: 0; }
     .answer { display: block; width: 100%; min-width: 0; min-height: 56px; border: 1px solid #929d90; padding: 8px 16px; background: #fffefa; color: var(--ink); font-size: clamp(1rem, 1.2vw, 1.125rem); }
+    .answer-choices { flex: 1; min-inline-size: 0; margin: 0; padding: 0; border: 0; }
+    .choice-options { display: flex; flex-wrap: wrap; align-items: center; column-gap: 16px; }
+    .answer-choice { display: flex; align-items: center; gap: 8px; min-height: 56px; padding-inline: 8px; cursor: pointer; }
+    .answer-choice input { flex-shrink: 0; width: 1.125rem; height: 1.125rem; margin: 0; accent-color: #3b473d; }
+    .answer-choice span { overflow-wrap: anywhere; }
+    .answer-choices:disabled .answer-choice { color: #63695f; cursor: default; }
     .answer-line .primary { flex-shrink: 0; min-width: 112px; font-size: 1rem; }
+    .answer-line:has(.answer-choices:not([hidden])) .primary { align-self: center; min-height: 56px; }
     .answer:disabled { background: #efefe9; color: #63695f; opacity: 1; }
     .answer-line[data-locked="true"] .primary { background: transparent; color: #384c43; }
     .answer-line[data-locked="true"] .primary:hover { background: #e5ebe4; }
@@ -149,6 +157,10 @@
       .answer-area { padding: 16px 12px 32px; }
       .answer-line { gap: 8px; }
       .answer-line .primary { min-width: 88px; padding-inline: 8px; }
+      .answer-line:has(.answer-choices:not([hidden])) { display: grid; }
+      .answer-line:has(.answer-choices:not([hidden])) .primary { justify-self: end; }
+      .choice-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 8px; }
+      .answer-choice { min-height: 48px; font-size: .875rem; }
     }
     @media (pointer: coarse) {
       .desktop-hint { display: none; }
@@ -220,9 +232,15 @@
               <button type="button" class="question-step" id="next-question" aria-label="次の問題へ"><span class="chevron" aria-hidden="true"></span></button>
             </div>
             <div class="answer-area">
-              <label class="sr-only" for="answer">解答</label>
               <div class="answer-line" id="answer-line">
-                <input class="answer" id="answer" aria-describedby="question-title" placeholder="答えを入力" autocomplete="off" maxlength="80" enterkeyhint="done">
+                <div class="text-answer" id="text-answer">
+                  <label class="sr-only" for="answer">解答</label>
+                  <input class="answer" id="answer" aria-describedby="question-title" placeholder="答えを入力" autocomplete="off" maxlength="80" enterkeyhint="done">
+                </div>
+                <fieldset class="answer-choices" id="answer-choices" aria-describedby="question-title" hidden>
+                  <legend class="sr-only">解答の選択肢</legend>
+                  <div class="choice-options" id="choice-options"></div>
+                </fieldset>
                 <button type="button" class="primary" id="confirm-answer" disabled>解答する</button>
               </div>
             </div>
@@ -242,7 +260,7 @@
     const exams = [
       {
         name: 'Speed', kind: '早解き', tag: '簡単だし、試験時間は5分でいいよね。',
-        color: '#e9eef0', line: '#c8d3d8', minutes: 5, total: 10,
+        color: '#e9eef0', line: '#c8d3d8', minutes: 5, total: 11,
         description: '短い謎を次々に解く早解き試験。解く順番は自由です。少し詰まったら、次の問題に進むのも手です。',
         rules: ['問題は自由な順番で解答できます。', '誤答による減点はありません。', '時間切れで自動提出されます。'],
         questions: [
@@ -255,7 +273,15 @@
           { image: 'images/speed-07.png', alt: 'ト音記号と五線譜。最初の音符は一番下の線、2、3個目は下から2本目の線、4個目はその一つ上の間にある。最初の2音をつなぐ連桁に「味噌」、後半の2音の連桁に「？」。', points: 2, answers: ['空', 'そら', '宙', '昊'] },
           { image: 'images/speed-08.png', alt: '左から7列。赤枠の縦2マス、下段に3がある縦2マス、上段だけの1マス、下段に2がある縦2マス、縦2マスが二列、青枠の上段1マスに1。「123が表す国は？」。', points: 2, answers: ['どいつ'] },
           { image: 'images/speed-09.png', alt: '「呼吸は無いんだ」「今の問題番号を表す単語を二つ消せ」「残った3文字の魚が答え」。', points: 2, answers: ['こはだ', '小鰭'] },
-          { image: 'images/speed-10.png', alt: '下向きの矢印で「…」「オルカ」「枯れ木」「？」「区分け」「…」が上から順につながっている。', points: 2, answers: ['記録', '季肋', '鬼籙', 'きろく'] }
+          { image: 'images/speed-10.png', alt: '下向きの矢印で「…」「オルカ」「枯れ木」「？」「区分け」「…」が上から順につながっている。', points: 2, answers: ['記録', '季肋', '鬼籙', 'きろく'] },
+          {
+            number: 24,
+            image: 'images/speed-24.png',
+            alt: 'あり：当たり、割合、誤り。なし：話、社内、品物。どちらにも入るのは？',
+            points: 2,
+            choices: ['アフィリエイト', 'シリアルナンバー', 'シンクロナイズ', 'アディショナル'],
+            answers: ['シリアルナンバー']
+          }
         ]
       },
       {
@@ -285,6 +311,8 @@
     const stage = get('stage');
     const quiz = get('quiz');
     const answer = get('answer');
+    const answerChoices = get('answer-choices');
+    let answerRadios = [];
     const answerLine = get('answer-line');
     const answerButton = get('confirm-answer');
     const questionImage = get('question-image');
@@ -391,8 +419,8 @@
 
     function showQuestion() {
       const { exam, index, answers } = attempt;
-      get('question-title').textContent = `第${index + 1}問 / 全${exam.questions.length}問`;
-      const { image, alt, prompt } = exam.questions[index];
+      const { number, image, alt, prompt, choices } = exam.questions[index];
+      get('question-title').textContent = number ? `第${number}問` : `第${index + 1}問 / 全${exam.questions.length}問`;
       if (image) questionImage.src = image;
       questionImage.alt = alt ?? '';
       questionImage.hidden = !image;
@@ -400,6 +428,7 @@
       get('prompt').textContent = prompt ?? '';
       get('prompt').hidden = !prompt;
       answer.value = answers[index];
+      renderAnswerChoices(choices, answers[index]);
       updateAnswerState();
       get('previous-question').disabled = !canMoveQuestion(index - 1);
       get('next-question').disabled = !canMoveQuestion(index + 1);
@@ -407,12 +436,38 @@
       revealCurrentQuestion();
     }
 
+    function renderAnswerChoices(choices, confirmedAnswer) {
+      answerRadios = [];
+      get('text-answer').hidden = Boolean(choices);
+      answerChoices.hidden = !choices;
+      get('choice-options').replaceChildren(...(choices ?? []).map((choice, index) => {
+        const label = document.createElement('label');
+        const radio = document.createElement('input');
+        const caption = document.createElement('span');
+        label.className = 'answer-choice';
+        radio.type = 'radio';
+        radio.name = 'answer-choice';
+        radio.value = choice;
+        radio.checked = choice === confirmedAnswer;
+        caption.textContent = `${'①②③④'[index]} ${choice}`;
+        label.append(radio, caption);
+        answerRadios.push(radio);
+        return label;
+      }));
+    }
+
+    function answerDraft() {
+      if (!answerRadios.length) return answer.value.trim();
+      return answerRadios.find(radio => radio.checked)?.value ?? '';
+    }
+
     function updateAnswerState() {
       const locked = Boolean(attempt.answers[attempt.index]);
       answer.disabled = locked;
+      answerChoices.disabled = locked;
       answerLine.setAttribute('data-locked', String(locked));
       answerButton.textContent = locked ? 'リセット' : '解答する';
-      answerButton.disabled = !locked && !answer.value.trim();
+      answerButton.disabled = !locked && !answerDraft();
     }
 
     function revealCurrentQuestion() {
@@ -426,14 +481,15 @@
     }
 
     function updateQuestionList() {
-      const { index, answers } = attempt;
+      const { exam, index, answers } = attempt;
       [...get('question-list').children].forEach((button, questionIndex) => {
         const submitted = answers[questionIndex].trim();
         const [points, value] = button.children[1].children;
         value.textContent = submitted;
         value.hidden = !submitted;
         const label = submitted ? ` 解答 ${submitted}` : '';
-        button.setAttribute('aria-label', `第${questionIndex + 1}問 配点${points.textContent}${label}`);
+        const number = exam.questions[questionIndex].number ?? questionIndex + 1;
+        button.setAttribute('aria-label', `第${number}問 配点${points.textContent}${label}`);
         button.setAttribute('data-answered', String(Boolean(submitted)));
         button.setAttribute('aria-current', questionIndex === index ? 'step' : 'false');
         button.disabled = questionIndex !== index && !canMoveQuestion(questionIndex);
@@ -459,7 +515,7 @@
         button.type = 'button';
         button.className = 'question-link';
         number.className = 'question-number';
-        number.textContent = pad(index + 1);
+        number.textContent = pad(question.number ?? index + 1);
         meta.className = 'question-meta';
         points.className = 'question-points';
         points.textContent = `${question.points ?? 1}点`;
@@ -548,7 +604,8 @@
         score += earned;
         totalPoints += points;
         const row = document.createElement('li');
-        const heading = Object.assign(document.createElement('strong'), { textContent: `第${index + 1}問　${correct ? '正解' : submitted ? '不正解' : '未解答'}（${earned} / ${points}点）` });
+        const number = question.number ?? index + 1;
+        const heading = Object.assign(document.createElement('strong'), { textContent: `第${number}問　${correct ? '正解' : submitted ? '不正解' : '未解答'}（${earned} / ${points}点）` });
         const values = Object.assign(document.createElement('p'), { textContent: `解答 ${submitted || '―'} ／ 正答 ${question.answers[0]}` });
         row.append(heading, values);
         if (question.explanation) row.append(Object.assign(document.createElement('p'), { textContent: question.explanation }));
@@ -594,12 +651,13 @@
         stopAnswerMotion();
         answers[index] = '';
         answer.value = '';
+        for (const radio of answerRadios) radio.checked = false;
         updateAnswerState();
         updateQuestionList();
-        answer.focus();
+        (answerRadios[0] ?? answer).focus();
         return;
       }
-      const value = answer.value.trim();
+      const value = answerDraft();
       if (!value) return;
       answers[index] = value;
       answer.value = value;
@@ -619,6 +677,7 @@
     }
 
     answer.addEventListener('input', updateAnswerState);
+    answerChoices.addEventListener('change', updateAnswerState);
     answerButton.addEventListener('click', confirmOrResetAnswer);
     get('end-exam').addEventListener('click', () => {
       if (Date.now() >= attempt.deadline) return finish(true);

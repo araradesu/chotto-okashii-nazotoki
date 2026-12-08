@@ -63,25 +63,25 @@ function swipe(pointerType, dx) {
   window.emit('pointerup', { ...pointer, clientX: 160 + dx });
 }
 
-selection('Speed', 5, 10);
+selection('Speed', 5, 11);
 get('next').emit('click');
 selection('Deep', 30, 5);
 window.emit('keydown', { key: 'ArrowRight' });
 selection('Order', 12, 10);
 swipe('mouse', -105);
-selection('Speed', 5, 10);
+selection('Speed', 5, 11);
 swipe('touch', 105);
 selection('Order', 12, 10);
 get('stage').children[0].emit('click');
-selection('Speed', 5, 10);
+selection('Speed', 5, 11);
 
 get('start').emit('click');
 assert.equal(get('timer').textContent, '05:00');
 assert.equal(get('confirm-answer').disabled, true);
 const questionButtons = () => get('question-list').children;
-assert.equal(questionButtons().length, 10);
+assert.equal(questionButtons().length, 11);
 for (const [index, button] of questionButtons().entries()) {
-  const filename = `images/speed-${String(index + 1).padStart(2, '0')}.png`;
+  const filename = `images/speed-${String(index === 10 ? 24 : index + 1).padStart(2, '0')}.png`;
   assert.equal(button.children[2].src, filename);
   assert.ok(readFileSync(new URL(`../docs/${filename}`, import.meta.url)).length > 0);
 }
@@ -155,6 +155,34 @@ for (const response of ['宝籍', 'トケイ', '二駆', '昊', 'ドイツ', '�
   get('confirm-answer').emit('click');
   answerAnimation().onfinish();
 }
+const lastQuestion = questionButtons()[10];
+const radios = () => get('choice-options').children.map(option => option.children[0]);
+assert.equal(lastQuestion.attributes.get('aria-label'), '第24問 配点2点');
+assert.equal(get('question-image').src, 'images/speed-24.png');
+assert.equal(get('text-answer').hidden, true);
+assert.equal(get('answer-choices').hidden, false);
+assert.deepEqual(radios().map(radio => radio.value), ['アフィリエイト', 'シリアルナンバー', 'シンクロナイズ', 'アディショナル']);
+assert.equal(get('confirm-answer').disabled, true);
+radios()[0].checked = true;
+get('answer-choices').emit('change');
+assert.equal(get('confirm-answer').disabled, false);
+assert.equal(lastQuestion.attributes.get('data-answered'), 'false');
+get('previous-question').emit('click');
+assert.equal(get('answer-choices').hidden, true);
+lastQuestion.emit('click');
+assert.equal(radios().some(radio => radio.checked), false);
+radios()[1].checked = true;
+get('answer-choices').emit('change');
+get('confirm-answer').emit('click');
+assert.equal(get('answer-choices').disabled, true);
+get('confirm-answer').emit('click');
+assert.equal(radios()[1].checked, false);
+assert.equal(get('answer-choices').disabled, false);
+radios()[1].checked = true;
+get('answer-choices').emit('change');
+get('confirm-answer').emit('click');
+answerAnimation().onfinish();
+assert.match(lastQuestion.attributes.get('aria-label'), /解答 シリアルナンバー/);
 assert.equal(get('quiz').hidden, false);
 assert.equal(get('next-question').disabled, true);
 assert.equal(get('answer').disabled, true);
@@ -163,11 +191,11 @@ assert.equal(get('answer').value, 'カイシ');
 assert.equal(get('answer').disabled, true);
 get('answer').value = '未確定の変更';
 get('end-exam').emit('click');
-assert.equal(get('score').textContent, '10 / 10 問正解');
-assert.equal(get('points-score').textContent, '20 / 20 点');
-assert.deepEqual(get('review').children.map(row => row.children[0].textContent), Array.from({ length: 10 }, (_, index) => `第${index + 1}問　正解（2 / 2点）`));
+assert.equal(get('score').textContent, '11 / 11 問正解');
+assert.equal(get('points-score').textContent, '22 / 22 点');
+assert.deepEqual(get('review').children.map(row => row.children[0].textContent), Array.from({ length: 11 }, (_, index) => `第${index === 10 ? 24 : index + 1}問　正解（2 / 2点）`));
 get('return').emit('click');
-selection('Speed', 5, 10);
+selection('Speed', 5, 11);
 
 for (const response of ['何奴', '独逸']) {
   get('start').emit('click');
