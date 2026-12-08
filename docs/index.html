@@ -82,21 +82,28 @@
     .session-tools .plain { white-space: nowrap; }
     .timer-label { display: block; font-size: .75rem; color: var(--subtle); }
     .timer { display: block; color: #384c43; font: 500 clamp(1.65rem, 4vw, 2.55rem)/1 var(--sans); font-variant-numeric: tabular-nums; }
-    .exam-workspace { display: grid; grid-template-columns: 175px minmax(0, 1fr); gap: clamp(18px, 3.6vw, 48px); padding-top: 24px; }
-    .question-index { align-self: start; position: sticky; top: 109px; }
+    .exam-workspace { display: grid; grid-template-columns: minmax(0, 1fr) minmax(185px, 245px); grid-template-areas: "question index"; gap: clamp(18px, 3.6vw, 48px); padding-top: 24px; }
+    .question-index { grid-area: index; align-self: start; position: sticky; top: 109px; }
     .question-index h2 { font-size: .875rem; font-weight: 600; margin: 0 0 7px; }
-    .question-list { display: grid; gap: 5px; }
-    .question-link { display: grid; grid-template-columns: 2.2rem 1fr; align-items: center; gap: 5px; min-height: 48px; padding: 7px 9px; border: 1px solid transparent; border-bottom-color: var(--rule); background: transparent; text-align: left; }
+    .question-list { display: grid; gap: 6px; max-height: calc(100dvh - 150px); overflow: auto; padding: 5px; margin: -5px; }
+    .question-link { display: grid; grid-template-columns: 2rem minmax(0, 1fr) auto; align-items: center; gap: 8px; min-height: 66px; padding: 7px 9px; border: 1px solid var(--rule); background: #fffefa; text-align: left; }
     .question-link:hover:enabled { background: #eeeee6; }
-    .question-link[aria-current="step"] { background: #e5ebe4; color: #2e473c; border-color: #a9baa9; }
+    .question-link[data-answered="true"] { background: #e6e6e6; }
+    .question-link[aria-current="step"] { border-color: #537261; box-shadow: inset 0 0 0 1px #537261; }
+    .question-link[aria-current="step"] .question-number { color: #365a48; }
     .question-link:disabled { opacity: .65; }
     .question-number { font: 500 1.25rem/1 var(--sans); font-variant-numeric: tabular-nums; }
-    .question-state { font-size: .6875rem; line-height: 1.4; text-wrap: pretty; }
-    .question-area { min-width: 0; }
+    .question-meta { display: grid; gap: 3px; min-width: 0; }
+    .question-points, .question-flag { color: var(--subtle); font-size: .75rem; }
+    .question-answer { font-size: .8125rem; line-height: 1.35; overflow-wrap: anywhere; }
+    .question-thumb { display: block; width: clamp(44px, 5.5vw, 68px); height: auto; aspect-ratio: 1; object-fit: contain; border: 1px solid var(--rule); }
+    .question-area { grid-area: question; min-width: 0; }
     .question-stage { min-height: clamp(330px, 52vh, 570px); display: grid; place-items: center; padding: clamp(16px, 4vw, 50px); background: #e9ece5; }
     .question-sheet { width: min(100%, 645px); min-height: 240px; display: grid; align-content: center; gap: 20px; padding: clamp(24px, 5vw, 60px); background: #fffefa; border: 1px solid #e1e2d8; box-shadow: 0 8px 22px #3443380d; }
+    .question-stage:has(.question-image:not([hidden])) { padding: 12px; }
+    .question-sheet:has(.question-image:not([hidden])) { width: min(100%, 54svh, 560px); min-height: 0; gap: 0; padding: 0; }
+    .question-image { display: block; width: 100%; height: auto; aspect-ratio: 1; }
     .question-title { font-size: .875rem; font-weight: 500; color: var(--subtle); margin: 0; scroll-margin-top: 100px; }
-    .clue { margin: 0; font: 500 clamp(1.45rem, 4vw, 2.5rem)/1.5 var(--sans); white-space: pre-wrap; }
     .prompt { margin: 0; font-size: clamp(1.03rem, 2vw, 1.32rem); line-height: 1.9; }
     .answer-area { background: var(--paper); padding: 14px 0 0; }
     .answer-label { display: block; font-size: .875rem; margin-bottom: 6px; }
@@ -129,10 +136,10 @@
       .session-identity { display: grid; gap: 3px; }
       .session-tools { gap: 9px; }
       .session-tools .plain { padding-inline: 8px; font-size: .75rem; }
-      .exam-workspace { grid-template-columns: minmax(0, 1fr); gap: 12px; padding-top: 14px; }
+      .exam-workspace { grid-template-columns: minmax(0, 1fr); grid-template-areas: "index" "question"; gap: 12px; padding-top: 14px; }
       .question-index { position: static; }
-      .question-list { grid-auto-flow: column; grid-auto-columns: minmax(99px, 1fr); overflow-x: auto; padding: 5px; margin: -5px; }
-      .question-link { grid-template-columns: auto 1fr; gap: 6px; }
+      .question-list { grid-auto-flow: column; grid-auto-columns: minmax(138px, 1fr); max-height: none; }
+      .question-link { gap: 5px; grid-template-columns: auto minmax(0, 1fr) auto; padding-inline: 6px; }
       .question-stage { min-height: 270px; }
       .question-sheet { min-height: 205px; gap: 13px; }
       .answer-area { padding-top: 10px; }
@@ -201,14 +208,14 @@
             <div class="question-stage">
               <article class="question-sheet" aria-labelledby="question-title">
                 <h2 class="question-title" id="question-title" tabindex="-1"></h2>
-                <p class="clue" id="clue" hidden></p>
+                <img class="question-image" id="question-image" width="2363" height="2363" alt="" hidden>
                 <p class="prompt" id="prompt"></p>
               </article>
             </div>
             <div class="answer-area">
               <label class="answer-label" for="answer">解答</label>
               <div class="answer-line">
-                <input class="answer" id="answer" aria-describedby="clue prompt" placeholder="答えを入力" autocomplete="off" maxlength="80" enterkeyhint="done">
+                <input class="answer" id="answer" aria-describedby="question-title" placeholder="答えを入力" autocomplete="off" maxlength="80" enterkeyhint="done">
                 <button type="button" class="primary" id="next-question">次の問題</button>
               </div>
               <div class="answer-actions">
@@ -223,6 +230,7 @@
       </form>
       <div id="results" hidden>
         <h2 class="score" id="score" tabindex="-1"></h2>
+        <p id="points-score"></p>
         <p class="session-message" id="result-message"></p>
         <ol class="review" id="review"></ol>
       </div>
@@ -237,9 +245,9 @@
         description: '短い謎を次々に解く早解き試験。解く順番は自由です。少し詰まったら、次の問題に進むのも手です。',
         rules: ['問題は自由な順番で解答できます。', '誤答による減点はありません。', '時間切れで自動提出されます。'],
         questions: [
-          { clue: 'かみ　しか　ほん', prompt: 'それぞれの最後の文字を順につなぐと、どんな果物になる？', answers: ['みかん', '蜜柑'], explanation: '「かみ」の「み」、「しか」の「か」、「ほん」の「ん」で「みかん」です。' },
-          { prompt: '「あき」「いと」「うら」。最初の文字は「あいう」。では、最後の文字を同じ順番で読むと？', answers: ['きとら'], explanation: '「あき」の「き」、「いと」の「と」、「うら」の「ら」をつなぎます。' },
-          { prompt: '左から順に「空・木・水・月・火」。左から2番目と、右から2番目を順につなぐと？', answers: ['木月', 'きつき'], explanation: '左から2番目は「木」、右から2番目は「月」です。' }
+          { image: 'images/speed-01.png', alt: '左向きの矢印に「しいかはえたこ」と書かれている。', points: 2, answers: ['かいし'], explanation: '矢印の向きに沿って右から読むと「こたえはかいし」になります。' },
+          { image: 'images/speed-02.png', alt: '頭に葉を載せたタヌキの絵。その下に「たかたたふぇた」と書かれている。', points: 2, answers: ['かふぇ'], explanation: 'タヌキを「た抜き」と読み、「た」の字を取り除きます。' },
+          { image: 'images/speed-03.png', alt: '3行3列のマスと、最下段の中央の下に追加の1マス。点線は、左から上段中央を通って上の「赤」へ、左から中段左を通って下の「玉」へ、右から中段右を通って下の「？」へ向かう。', points: 2, answers: ['はら'] }
         ]
       },
       {
@@ -370,10 +378,14 @@
       const { exam, index, answers } = attempt;
       const last = index === exam.questions.length - 1;
       get('question-title').textContent = `第${index + 1}問 / 全${exam.questions.length}問`;
-      const { clue, prompt } = exam.questions[index];
-      get('clue').textContent = clue ?? '';
-      get('clue').hidden = !clue;
-      get('prompt').textContent = prompt;
+      const { image, alt, prompt } = exam.questions[index];
+      const picture = get('question-image');
+      if (image) picture.src = image;
+      picture.alt = alt ?? '';
+      picture.hidden = !image;
+      get('question-title').classList[image ? 'add' : 'remove']('sr-only');
+      get('prompt').textContent = prompt ?? '';
+      get('prompt').hidden = !prompt;
       answer.value = answers[index];
       get('mark-question').hidden = Boolean(exam.forwardOnly);
       get('back-question').hidden = exam.forwardOnly || index === 0;
@@ -386,10 +398,14 @@
     function updateQuestionList() {
       const { exam, index, answers, marked } = attempt;
       [...get('question-list').children].forEach((button, questionIndex) => {
-        const status = answers[questionIndex].trim() ? '入力済み' : '未入力';
-        const label = marked.has(questionIndex) ? `${status}・あとで解く` : status;
-        button.children[1].textContent = label;
-        button.setAttribute('aria-label', `第${questionIndex + 1}問 ${label}`);
+        const submitted = answers[questionIndex].trim();
+        const flagged = marked.has(questionIndex);
+        const [points, value, flag] = button.children[1].children;
+        value.textContent = submitted || '未入力';
+        flag.hidden = !flagged;
+        const label = submitted ? `解答 ${submitted}` : '未入力';
+        button.setAttribute('aria-label', `第${questionIndex + 1}問 配点${points.textContent} ${label}${flagged ? '・あとで解く' : ''}`);
+        button.setAttribute('data-answered', String(Boolean(submitted)));
         button.setAttribute('aria-current', questionIndex === index ? 'step' : 'false');
         button.disabled = Boolean(exam.forwardOnly && questionIndex !== index);
       });
@@ -409,13 +425,29 @@
       get('question-list').replaceChildren(...exam.questions.map((question, index) => {
         const button = document.createElement('button');
         const number = document.createElement('span');
-        const status = document.createElement('span');
+        const meta = document.createElement('span');
+        const points = document.createElement('span');
+        const value = document.createElement('span');
+        const flag = document.createElement('span');
         button.type = 'button';
         button.className = 'question-link';
         number.className = 'question-number';
         number.textContent = pad(index + 1);
-        status.className = 'question-state';
-        button.append(number, status);
+        meta.className = 'question-meta';
+        points.className = 'question-points';
+        points.textContent = `${question.points ?? 1}点`;
+        value.className = 'question-answer';
+        flag.className = 'question-flag';
+        flag.textContent = 'あとで解く';
+        meta.append(points, value, flag);
+        button.append(number, meta);
+        if (question.image) {
+          const thumb = document.createElement('img');
+          thumb.className = 'question-thumb';
+          thumb.src = question.image;
+          thumb.alt = '';
+          button.append(thumb);
+        }
         button.addEventListener('click', () => {
           if (!exam.forwardOnly) moveQuestion(index - attempt.index);
         });
@@ -452,18 +484,25 @@
       clearInterval(attempt.timer);
       const { exam, answers } = attempt;
       let hits = 0;
+      let score = 0;
+      let totalPoints = 0;
       get('review').replaceChildren(...exam.questions.map((question, index) => {
         const submitted = answers[index].trim();
         const correct = question.answers.some(expected => normalize(expected) === normalize(submitted));
         hits += Number(correct);
+        const points = question.points ?? 1;
+        const earned = correct ? points : 0;
+        score += earned;
+        totalPoints += points;
         const row = document.createElement('li');
-        const heading = Object.assign(document.createElement('strong'), { textContent: `第${index + 1}問　${correct ? '正解' : submitted ? '不正解' : '未解答'}` });
+        const heading = Object.assign(document.createElement('strong'), { textContent: `第${index + 1}問　${correct ? '正解' : submitted ? '不正解' : '未解答'}（${earned} / ${points}点）` });
         const values = Object.assign(document.createElement('p'), { textContent: `解答 ${submitted || '―'} ／ 正答 ${question.answers[0]}` });
-        const explanation = Object.assign(document.createElement('p'), { textContent: question.explanation });
-        row.append(heading, values, explanation);
+        row.append(heading, values);
+        if (question.explanation) row.append(Object.assign(document.createElement('p'), { textContent: question.explanation }));
         return row;
       }));
       get('score').textContent = `${hits} / ${exam.questions.length} 問正解`;
+      get('points-score').textContent = `${score} / ${totalPoints} 点`;
       get('result-message').textContent = expired ? '制限時間に達したため、自動で提出しました。' : '解答を提出しました。';
       quiz.hidden = true;
       get('clock').hidden = true;
