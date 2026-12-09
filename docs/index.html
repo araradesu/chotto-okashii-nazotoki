@@ -590,6 +590,7 @@
           },
           {
             image: 'images/speed-25.png',
+            explanationVersion: 2,
             alt: "①①①①❶❶❶。②❷❷❷②②②②。❸❸❸③③③③。❹❹❹④④④④ を答えよ。これらが全て３文字の単語になる時、",
             points: 2,
             answers: ["リレー"],
@@ -1323,6 +1324,9 @@
       const number = index + 1;
       previewQuestion = { ...exam.questions[index], number };
       previewExplanation = exam.explanationDirectory ? `${exam.explanationDirectory}/speed-${pad(number)}.jpg` : '';
+      if (previewExplanation && previewQuestion.explanationVersion) {
+        previewExplanation += `?v=${previewQuestion.explanationVersion}`;
+      }
       get('review-preview-title').textContent = `第${number}問`;
       previewToggle.hidden = !previewExplanation;
       showPreviewImage(false);

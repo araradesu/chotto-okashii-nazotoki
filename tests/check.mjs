@@ -373,7 +373,7 @@ for (const [index, button] of galleryQuestions.entries()) {
   assert.equal(get('review-preview-image').src, questionButtons()[index].children[2].src);
   explanationToggle.emit('click');
   const explanation = `images/explanations/speed-${String(index + 1).padStart(2, '0')}.jpg`;
-  assert.equal(get('review-preview-image').src, explanation);
+  assert.equal(get('review-preview-image').src, index === 24 ? `${explanation}?v=2` : explanation);
   assert.ok(readFileSync(new URL(`../docs/${explanation}`, import.meta.url)).length > 0);
   get('close-review-preview').emit('click');
 }
