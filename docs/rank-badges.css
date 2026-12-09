@@ -1,0 +1,17 @@
+@font-face { font-family: Oswald; src: url("fonts/oswald-rank.woff2") format("woff2"); font-weight: 700; font-display: swap; unicode-range: U+0030-0039; }
+@font-face { font-family: "Noto Sans JP"; src: url("fonts/noto-sans-jp-prefix.woff2") format("woff2"); font-weight: 700; font-display: swap; unicode-range: U+6E96; }
+@font-face { font-family: "Noto Sans JP"; src: url("fonts/noto-sans-jp-suffix.woff2") format("woff2"); font-weight: 700; font-display: swap; unicode-range: U+7D1A; }
+
+.rank-label { display: inline-flex; align-items: baseline; justify-content: center; inline-size: 3.9em; min-block-size: 2.42em; padding: .27em .32em .15em; border-radius: .18em; background: var(--rank-background); color: var(--rank-ink, #fff); font: 700 .62em/1 var(--sans); }
+.rank-number { font: 700 2.1em/.95 Oswald, "Arial Narrow", sans-serif; }
+.rank-prefix:not(:empty) { margin-inline-end: .08em; }
+.rank-suffix { margin-inline-start: .08em; }
+.rank-label[data-shine="true"] .rank-number { background: var(--rank-shine); background-clip: text; color: transparent; }
+.rank-label[data-rank="１級"] { --rank-background: linear-gradient(135deg, #d3a348, #fae8ae 50%, #dfb966); --rank-ink: #4b330d; --rank-shine: linear-gradient(140deg, #402906, #634617 49%, #402906); }
+.rank-label[data-rank="準１級"] { --rank-background: linear-gradient(135deg, #b4bfcd, #edf1f6 50%, #c3cdd9); --rank-ink: #2e3947; --rank-shine: linear-gradient(140deg, #283543, #4d6074 49%, #283543); }
+.rank-label[data-rank="２級"] { --rank-background: linear-gradient(135deg, #101414, #353c3c 49%, #171c1c); --rank-shine: linear-gradient(140deg, #e0e9e8, #fff 49%, #d5e0df); }
+.rank-label[data-rank="準２級"] { --rank-background: linear-gradient(128deg, #f8f6f1 0%, #faf9f5 35%, #fff 46%, #fff 52%, #f2f0ea 63%, #faf9f6 100%); --rank-ink: #343a34; --rank-shine: var(--rank-ink); box-shadow: inset 0 0 0 1px #a4aca3; }
+.rank-label:is([data-rank="３級"], [data-rank="４級"], [data-rank="５級"]) { --rank-background: #d51f32; }
+.rank-label[data-rank="６級"] { --rank-background: #ac4148; }
+.rank-label[data-rank="７級"] { --rank-background: #b95860; }
+.rank-label[data-rank="８級"] { --rank-background: #c77179; }

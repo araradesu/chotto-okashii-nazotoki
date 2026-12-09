@@ -8,6 +8,7 @@ class Element {
     this.children = [];
     this.attributes = new Map();
     this.properties = new Map();
+    this.dataset = {};
     this.animations = [];
     this.style = { setProperty: (key, value) => this.properties.set(key, value) };
     this.classList = new Set();
@@ -23,6 +24,8 @@ class Element {
   contains(child) { return this.children.includes(child); }
   setPointerCapture(id) { this.captured = id; }
   focus() { document.activeElement = this; }
+  showModal() { this.open = true; }
+  close() { this.open = false; }
   animate(keyframes, timing) {
     const animation = { keyframes, timing, cancel() { this.cancelled = true; } };
     this.animations.push(animation);
@@ -39,10 +42,22 @@ const get = id => {
 };
 const document = Object.assign(new Element(), { getElementById: get, createElement: () => new Element() });
 let reduceMotion = false;
-const window = Object.assign(new Element(), { scrollTo() {}, setInterval() { return 1; }, confirm() { return true; }, matchMedia() { return { matches: reduceMotion }; } });
+const intervals = new Map();
+const timeouts = new Map();
+let nextInterval = 0;
+function advance(ms) {
+  now += ms;
+  for (const callback of [...intervals.values()]) callback();
+  for (const [callback, deadline] of timeouts) {
+    if (now < deadline) continue;
+    timeouts.delete(callback);
+    callback();
+  }
+}
+const window = Object.assign(new Element(), { scrollTo() {}, setTimeout(callback, delay) { timeouts.set(callback, now + delay); }, setInterval(callback) { intervals.set(++nextInterval, callback); return nextInterval; }, confirm() { return true; }, matchMedia() { return { matches: reduceMotion }; } });
 let now = 0;
 const context = vm.createContext({
-  document, window, performance: { now: () => now }, Date: { now: () => now }, clearInterval() {}
+  document, window, performance: { now: () => now }, Date: { now: () => now }, clearInterval(id) { intervals.delete(id); }
 });
 vm.runInContext(html.match(/<script>([\s\S]+)<\/script>/)[1], context);
 const normalize = vm.runInContext('normalize', context);
@@ -55,16 +70,21 @@ function selection(name, minutes, count) {
   const centered = get('stage').children.filter(card => card.attributes.get('aria-pressed') === 'true');
   assert.equal(centered.length, 1);
   assert.equal(centered[0].properties.get('--scale'), 1);
-  assert.match(centered[0].innerHTML, new RegExp(name));
   const comingSoon = minutes === undefined;
-  assert.equal(get('details').hidden, comingSoon);
+  assert.ok(!get('details').open);
+  assert.equal(get('open-overview').disabled, comingSoon);
   assert.equal(get('start').disabled, comingSoon);
   if (comingSoon) {
     assert.match(centered[0].innerHTML, /Coming Soon/);
+    assert.doesNotMatch(centered[0].innerHTML, /Deep|Order/);
+    assert.doesNotMatch(get('selection-status').textContent, /Deep|Order/);
+    get('open-overview').emit('click');
+    assert.ok(!get('details').open);
     assert.doesNotMatch(centered[0].innerHTML, /card-meta/);
     get('start').emit('click');
     assert.ok(!get('home').hidden);
   } else {
+    assert.match(centered[0].innerHTML, new RegExp(name));
     assert.equal(get('detail-title').textContent, name);
     assert.equal(get('duration').textContent, minutes);
     assert.equal(get('total').textContent, count);
@@ -83,25 +103,47 @@ function swipe(pointerType, dx) {
   window.emit('pointerup', { ...pointer, clientX: 160 + dx });
 }
 
-selection('Speed', 5, 41);
+selection('Speed', 10, 50);
 get('next').emit('click');
 selection('Deep');
 window.emit('keydown', { key: 'ArrowRight' });
 selection('Order');
 swipe('mouse', -105);
-selection('Speed', 5, 41);
+selection('Speed', 10, 50);
 swipe('touch', 105);
 selection('Order');
 get('stage').children[0].emit('click');
-selection('Speed', 5, 41);
+selection('Speed', 10, 50);
 
+get('open-overview').emit('click');
+assert.equal(get('details').open, true);
+window.emit('keydown', { key: 'ArrowRight' });
+assert.equal(get('detail-title').textContent, 'Speed');
+get('close-overview').emit('click');
+assert.equal(get('details').open, false);
+get('open-overview').emit('click');
 get('start').emit('click');
-assert.equal(get('timer').textContent, '05:00');
+assert.equal(get('details').open, false);
+assert.equal(get('session').inert, true);
+assert.equal(get('exam-countdown').textContent, '3');
+advance(1000);
+assert.equal(get('exam-countdown').textContent, '2');
+advance(1000);
+assert.equal(get('exam-countdown').textContent, '1');
+advance(999);
+assert.equal(get('session').inert, true);
+assert.equal(get('timer').textContent, '10:00');
+advance(1);
+assert.equal(get('session').inert, false);
+assert.equal(get('exam-countdown').textContent, '試験開始');
+assert.equal(get('timer').textContent, '10:00');
+advance(1000);
+assert.equal(get('timer').textContent, '09:59');
 assert.equal(get('confirm-answer').disabled, true);
 const questionButtons = () => get('question-list').children;
-assert.equal(questionButtons().length, 41);
+assert.equal(questionButtons().length, 50);
 for (const [index, button] of questionButtons().entries()) {
-  const filename = `images/speed-${String(index === 40 ? 50 : index + 1).padStart(2, '0')}.png`;
+  const filename = `images/speed-${String(index + 1).padStart(2, '0')}.png`;
   assert.equal(button.children[2].src, filename);
   assert.ok(readFileSync(new URL(`../docs/${filename}`, import.meta.url)).length > 0);
 }
@@ -216,7 +258,9 @@ for (const [index, response] of [
   [20, '韜晦'], [21, '腸整'], [22, '課目'], [24, 'りれー'], [25, 'こゝろ'],
   [26, 'ＬＩＯＮ'], [27, '安心感'], [28, 'ワイン'], [29, '右中'], [30, 'フイルム'],
   [31, '鴾'], [32, '折合'], [33, '精緻'], [34, 'ディープ'], [35, 'tomato'],
-  [36, '蠟燭'], [37, '広遠'], [39, '甜菜'], [40, 'きょうてき'],
+  [36, '蠟燭'], [37, '広遠'], [39, '甜菜'], [40, 'ＬＥＦＴ'], [41, '夏'],
+  [42, 'ｽﾄﾗｲｷ'], [43, '懐中電灯'], [44, '道傍'], [45, 'ショップ'],
+  [46, 'タコ焼き'], [47, 'ＮＯＴＥ'], [48, 'ﾈｯｸﾚｽ'], [49, '強敵'],
 ]) {
   questionButtons()[index].emit('click');
   get('answer').value = response;
@@ -234,34 +278,153 @@ questionButtons()[0].emit('click');
 assert.equal(get('answer').value, 'カイシ');
 assert.equal(get('answer').disabled, true);
 get('answer').value = '未確定の変更';
+advance(64_000);
 get('end-exam').emit('click');
-assert.equal(get('score').textContent, '41 / 41 問正解');
-assert.equal(get('points-score').textContent, '82 / 82 点');
+assert.equal(get('end-confirmation').open, true);
+advance(2000);
+assert.equal(get('confirmation-time').textContent, '08:53');
+get('confirm-end').emit('click');
+assert.equal(get('exam-countdown').textContent, '試験終了');
+assert.equal(get('session').inert, true);
+assert.equal(get('quiz').hidden, false);
+advance(2999);
+assert.equal(get('results').hidden, true);
+advance(1);
+assert.equal(get('exam-intro').hidden, true);
+assert.equal(get('session').inert, false);
+assert.equal(get('points-score').textContent, '100点');
+assert.equal(get('share-result').hidden, false);
+const shareUrl = new URL(get('share-result').href);
+assert.equal(shareUrl.origin + shareUrl.pathname, 'https://twitter.com/intent/tweet');
+assert.equal(shareUrl.searchParams.get('text'), `#ちょっとおかしい謎解き模擬試験
+＜受験結果＞
+試験名：Speed
+点数：100点
+
+【１級】合格！
+
+受験はコチラから↓
+https://araradesu.github.io/chotto-okashii-nazotoki/`);
+assert.equal(get('rank-number').textContent, '1');
+assert.equal(get('rank-prefix').textContent, '');
+assert.equal(get('rank-label').dataset.rank, '１級');
+assert.equal(get('score').dataset.distinction, 'true');
+assert.equal(get('answer-time').textContent, '1分05秒');
 const canonicalAnswers = [
   'かいし', 'かふぇ', '腹', 'ほうせき', '時計', 'にく', '空', 'ドイツ', 'こはだ', '記録',
   'たたかい', '二進数', 'そうき', 'サイト', 'IDEA', 'らべる', 'ツウシン', 'とりい', 'てんかい', 'ヨロン',
   'トウカイ', 'ちょうせい', 'かもく', 'シリアルナンバー', 'リレー', 'ココロ', 'ライオン', 'アンシンカン', 'WINE', 'うちゅう',
-  'Film', 'トキ', 'おりあい', 'せいち', 'Deep', 'TOMATO', 'ろうそく', 'コウエン', '剣', 'てんさい', 'きょうてき',
+  'Film', 'トキ', 'おりあい', 'せいち', 'Deep', 'TOMATO', 'ろうそく', 'コウエン', '剣', 'てんさい',
+  'レフト', 'なつ', 'ストライキ', 'かいちゅうでんとう', 'みちばた', 'SHOP', 'takoyaki', 'NOTE', 'ネックレス', 'きょうてき',
 ];
-assert.deepEqual(get('review').children.map(row => row.children[1].textContent.split(' ／ 正答 ')[1]), canonicalAnswers);
-assert.deepEqual(get('review').children.map(row => row.children[0].textContent), Array.from({ length: 41 }, (_, index) => `第${index === 40 ? 50 : index + 1}問　正解（2 / 2点）`));
+assert.deepEqual(get('review').children.map(row => row.children[4].textContent), canonicalAnswers);
+assert.deepEqual(get('review').children.map(row => row.children[0].textContent), Array.from({ length: 50 }, (_, index) => String(index + 1).padStart(2, '0')));
+assert.ok(get('review').children.every(row => row.children[3].children[0].textContent === '○'));
+assert.equal(get('review').children[0].children[1].textContent, '2点');
+assert.equal(get('review').children[0].children[4].children.length, 0);
+const rankForScore = vm.runInContext('rankForScore', context);
+for (const [minimum, maximum, rank] of [
+  [0, 19, '８級'], [20, 29, '７級'], [30, 39, '６級'], [40, 49, '５級'], [50, 59, '４級'],
+  [60, 69, '３級'], [70, 79, '準２級'], [80, 89, '２級'], [90, 99, '準１級'], [100, 100, '１級'],
+]) {
+  assert.equal(rankForScore(minimum), rank);
+  assert.equal(rankForScore(maximum), rank);
+}
 get('return').emit('click');
-selection('Speed', 5, 41);
+selection('Speed', 10, 50);
 
 for (const response of ['何奴', '独逸']) {
+  get('open-overview').emit('click');
   get('start').emit('click');
+  advance(3000);
   questionButtons()[7].emit('click');
   get('answer').value = response;
   get('confirm-answer').emit('click');
   get('end-exam').emit('click');
-  assert.equal(get('review').children[7].children[0].textContent, '第8問　不正解（0 / 2点）');
+  get('confirm-end').emit('click');
+  advance(3000);
+  assert.equal(get('review').children[7].children[3].children[0].textContent, '×');
+  assert.equal(get('review').children[7].children[1].textContent, '2点');
+  assert.equal(get('review').children[0].children[3].children[1].textContent, '未解答');
+  assert.equal(get('answer-time').textContent, '10分00秒');
+  assert.equal(get('score').dataset.distinction, 'false');
+  assert.equal(get('rank-label').dataset.rank, '８級');
   get('return').emit('click');
 }
+
+// Carry the timed result into overtime without changing its answers or score.
+reduceMotion = true;
+get('open-overview').emit('click');
+get('start').emit('click');
+advance(3000);
+get('answer').value = '開始';
+get('confirm-answer').emit('click');
+get('answer').value = '違う';
+get('confirm-answer').emit('click');
+questionButtons()[23].emit('click');
+radios()[0].checked = true;
+get('confirm-answer').emit('click');
+get('end-exam').emit('click');
+get('confirm-end').emit('click');
+advance(3000);
+assert.equal(get('points-score').textContent, '2点');
+const wrongAnswerCell = get('review').children[1].children[4];
+assert.equal(wrongAnswerCell.textContent, undefined);
+assert.equal(wrongAnswerCell.children[0].textContent, '正答を表示');
+const blankAnswerCell = get('review').children[2].children[4];
+assert.equal(blankAnswerCell.children[0].textContent, '正答を表示');
+get('extend-exam').emit('click');
+advance(600_000);
+document.emit('visibilitychange');
+assert.equal(get('quiz').hidden, false);
+assert.equal(get('extension-clock').hidden, false);
+assert.equal(get('clock').hidden, true);
+assert.equal(get('end-exam').textContent, '採点する');
+assert.equal(get('answer').value, '違う');
+assert.equal(get('answer').disabled, false);
+questionButtons()[0].emit('click');
+assert.equal(get('confirm-answer').textContent, '正解済み');
+assert.equal(get('confirm-answer').disabled, true);
+get('confirm-answer').emit('click');
+assert.equal(get('answer').value, '開始');
+assert.equal(questionButtons()[0].attributes.get('data-extension-state'), 'correct');
+questionButtons()[23].emit('click');
+assert.equal(radios()[0].checked, true);
+assert.equal(get('answer-choices').disabled, false);
+questionButtons()[1].emit('click');
+get('answer').value = 'CAFE';
+get('confirm-answer').emit('click');
+assert.equal(questionButtons()[1].attributes.get('data-extension-state'), 'confirmed');
+get('end-exam').emit('click');
+assert.equal(get('result-heading').textContent, '延長戦の結果');
+assert.equal(get('share-result').hidden, true);
+assert.equal(get('points-score').textContent, '4点');
+assert.equal(get('exam-rank').hidden, true);
+assert.equal(get('result-time').hidden, true);
+get('switch-result').emit('click');
+assert.equal(get('result-heading').textContent, '試験結果');
+assert.equal(get('points-score').textContent, '2点');
+assert.equal(get('answer-time').textContent, '10分00秒');
+assert.equal(get('review').children[1].children[2].textContent, '違う');
+const officialAnswer = get('review').children[1].children[4];
+officialAnswer.children[0].emit('click');
+assert.equal(officialAnswer.textContent, 'かふぇ');
+get('switch-result').emit('click');
+assert.equal(get('points-score').textContent, '4点');
+get('switch-result').emit('click');
+assert.equal(get('review').children[1].children[4].textContent, 'かふぇ');
+get('extend-exam').emit('click');
+assert.equal(questionButtons()[1].attributes.get('data-extension-state'), 'correct');
+get('end-exam').emit('click');
+get('return').emit('click');
+reduceMotion = false;
 
 // Exercise the existing Order flow with its release flag enabled only for this test.
 vm.runInContext('exams[2].comingSoon = false', context);
 get('previous').emit('click');
+get('open-overview').emit('click');
 get('start').emit('click');
+advance(3000);
 assert.equal(questionButtons()[1].disabled, false);
 assert.equal(questionButtons()[2].disabled, true);
 questionButtons()[2].emit('click');
@@ -275,8 +438,14 @@ questionButtons()[0].emit('click');
 assert.match(get('question-title').textContent, /第2問/);
 get('answer').value = 'お';
 get('answer').emit('input');
+get('end-exam').emit('click');
+assert.equal(get('end-confirmation').open, true);
 now += 90_000;
 document.emit('visibilitychange');
-assert.match(get('result-message').textContent, /自動で提出/);
-assert.equal(get('score').textContent, '1 / 3 問正解');
+assert.equal(get('end-confirmation').open, false);
+assert.equal(get('exam-countdown').textContent, '試験終了');
+assert.equal(get('results').hidden, true);
+advance(3000);
+assert.equal(get('points-score').textContent, '1点');
+assert.equal(get('answer-time').textContent, '1分30秒');
 console.log('Pass: card selection, pointer and keyboard handling, central snap state, content synchronization, answer retention, scoring, forward-only navigation, and timed submission.');
