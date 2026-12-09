@@ -41,18 +41,38 @@ const document = Object.assign(new Element(), { getElementById: get, createEleme
 let reduceMotion = false;
 const window = Object.assign(new Element(), { scrollTo() {}, setInterval() { return 1; }, confirm() { return true; }, matchMedia() { return { matches: reduceMotion }; } });
 let now = 0;
-vm.runInNewContext(html.match(/<script>([\s\S]+)<\/script>/)[1], {
+const context = vm.createContext({
   document, window, performance: { now: () => now }, Date: { now: () => now }, clearInterval() {}
 });
+vm.runInContext(html.match(/<script>([\s\S]+)<\/script>/)[1], context);
+const normalize = vm.runInContext('normalize', context);
+for (const spelling of ['ひかり', 'ヒカリ', 'ﾋｶﾘ']) {
+  assert.equal(normalize(spelling), 'ひかり');
+}
+assert.equal(normalize('ﾄﾞｲﾂ'), normalize('どいつ'));
 
 function selection(name, minutes, count) {
-  assert.equal(get('detail-title').textContent, name);
-  assert.equal(get('duration').textContent, minutes);
-  assert.equal(get('total').textContent, count);
   const centered = get('stage').children.filter(card => card.attributes.get('aria-pressed') === 'true');
   assert.equal(centered.length, 1);
   assert.equal(centered[0].properties.get('--scale'), 1);
   assert.match(centered[0].innerHTML, new RegExp(name));
+  const comingSoon = minutes === undefined;
+  assert.equal(get('details').hidden, comingSoon);
+  assert.equal(get('start').disabled, comingSoon);
+  if (comingSoon) {
+    assert.match(centered[0].innerHTML, /Coming Soon/);
+    assert.doesNotMatch(centered[0].innerHTML, /card-meta/);
+    get('start').emit('click');
+    assert.ok(!get('home').hidden);
+  } else {
+    assert.equal(get('detail-title').textContent, name);
+    assert.equal(get('duration').textContent, minutes);
+    assert.equal(get('total').textContent, count);
+    assert.match(centered[0].innerHTML, /悩んでる時間は無い/);
+    assert.match(centered[0].innerHTML, /stat-icon clock/);
+    assert.match(centered[0].innerHTML, /stat-icon questions/);
+    assert.doesNotMatch(centered[0].innerHTML, /仮仕様|card-kind/);
+  }
 }
 
 function swipe(pointerType, dx) {
@@ -63,25 +83,25 @@ function swipe(pointerType, dx) {
   window.emit('pointerup', { ...pointer, clientX: 160 + dx });
 }
 
-selection('Speed', 5, 11);
+selection('Speed', 5, 41);
 get('next').emit('click');
-selection('Deep', 30, 5);
+selection('Deep');
 window.emit('keydown', { key: 'ArrowRight' });
-selection('Order', 12, 10);
+selection('Order');
 swipe('mouse', -105);
-selection('Speed', 5, 11);
+selection('Speed', 5, 41);
 swipe('touch', 105);
-selection('Order', 12, 10);
+selection('Order');
 get('stage').children[0].emit('click');
-selection('Speed', 5, 11);
+selection('Speed', 5, 41);
 
 get('start').emit('click');
 assert.equal(get('timer').textContent, '05:00');
 assert.equal(get('confirm-answer').disabled, true);
 const questionButtons = () => get('question-list').children;
-assert.equal(questionButtons().length, 11);
+assert.equal(questionButtons().length, 41);
 for (const [index, button] of questionButtons().entries()) {
-  const filename = `images/speed-${String(index === 10 ? 24 : index + 1).padStart(2, '0')}.png`;
+  const filename = `images/speed-${String(index === 40 ? 50 : index + 1).padStart(2, '0')}.png`;
   assert.equal(button.children[2].src, filename);
   assert.ok(readFileSync(new URL(`../docs/${filename}`, import.meta.url)).length > 0);
 }
@@ -119,8 +139,12 @@ get('previous-question').emit('click');
 assert.equal(mainImage.animations.length, animationCount);
 reduceMotion = false;
 assert.equal(get('answer').value, '');
-get('answer').value = 'カイシ';
+get('answer').value = 'ＡｂCdカイシ１２！';
+get('answer').emit('input');
+assert.equal(get('answer').value, 'ＡｂCdカイシ１２！');
 get('confirm-answer').emit('click');
+assert.equal(get('answer').value, 'abcdカイシ１２！');
+assert.match(questionButtons()[0].attributes.get('aria-label'), /abcdカイシ１２！/);
 assert.equal(get('answer').disabled, true);
 assert.equal(get('confirm-answer').textContent, 'リセット');
 assert.equal(get('question-image').src, 'images/speed-01.png');
@@ -140,7 +164,7 @@ assert.equal(questionButtons()[0].attributes.get('data-answered'), 'true');
 assert.match(questionButtons()[0].attributes.get('aria-label'), /配点2点.*カイシ/);
 answerAnimation().onfinish();
 assert.equal(get('question-image').src, 'images/speed-02.png');
-get('answer').value = 'かふぇ';
+get('answer').value = 'ｶﾌｪ';
 get('confirm-answer').emit('click');
 answerAnimation().onfinish();
 assert.equal(get('question-image').src, 'images/speed-03.png');
@@ -155,21 +179,22 @@ for (const response of ['宝籍', 'トケイ', '二駆', '昊', 'ドイツ', '�
   get('confirm-answer').emit('click');
   answerAnimation().onfinish();
 }
-const lastQuestion = questionButtons()[10];
+const question24 = questionButtons()[23];
+question24.emit('click');
 const radios = () => get('choice-options').children.map(option => option.children[0]);
-assert.equal(lastQuestion.attributes.get('aria-label'), '第24問 配点2点');
+assert.equal(question24.attributes.get('aria-label'), '第24問 配点2点');
 assert.equal(get('question-image').src, 'images/speed-24.png');
 assert.equal(get('text-answer').hidden, true);
 assert.equal(get('answer-choices').hidden, false);
-assert.deepEqual(radios().map(radio => radio.value), ['アフィリエイト', 'シリアルナンバー', 'シンクロナイズ', 'アディショナル']);
+assert.deepEqual(radios().map(radio => radio.value), ['アフィリエイト', 'シリアルナンバー', 'シンクロナイズ', 'リレーショナル']);
 assert.equal(get('confirm-answer').disabled, true);
 radios()[0].checked = true;
 get('answer-choices').emit('change');
 assert.equal(get('confirm-answer').disabled, false);
-assert.equal(lastQuestion.attributes.get('data-answered'), 'false');
+assert.equal(question24.attributes.get('data-answered'), 'false');
 get('previous-question').emit('click');
 assert.equal(get('answer-choices').hidden, true);
-lastQuestion.emit('click');
+question24.emit('click');
 assert.equal(radios().some(radio => radio.checked), false);
 radios()[1].checked = true;
 get('answer-choices').emit('change');
@@ -182,20 +207,46 @@ radios()[1].checked = true;
 get('answer-choices').emit('change');
 get('confirm-answer').emit('click');
 answerAnimation().onfinish();
-assert.match(lastQuestion.attributes.get('aria-label'), /解答 シリアルナンバー/);
+assert.match(question24.attributes.get('aria-label'), /解答 シリアルナンバー/);
 assert.equal(get('quiz').hidden, false);
+assert.equal(get('question-image').src, 'images/speed-25.png');
+for (const [index, response] of [
+  [10, '闘い'], [11, '2進数'], [12, '掻器'], [13, 'さいと'], [14, 'ＩＤＥＡ'],
+  [15, 'ラベル'], [16, '痛心'], [17, '鳥居'], [18, '転回'], [19, '餘論'],
+  [20, '韜晦'], [21, '腸整'], [22, '課目'], [24, 'りれー'], [25, 'こゝろ'],
+  [26, 'ＬＩＯＮ'], [27, '安心感'], [28, 'ワイン'], [29, '右中'], [30, 'フイルム'],
+  [31, '鴾'], [32, '折合'], [33, '精緻'], [34, 'ディープ'], [35, 'tomato'],
+  [36, '蠟燭'], [37, '広遠'], [39, '甜菜'], [40, 'きょうてき'],
+]) {
+  questionButtons()[index].emit('click');
+  get('answer').value = response;
+  get('confirm-answer').emit('click');
+}
+assert.equal(get('question-title').textContent, '第50問');
 assert.equal(get('next-question').disabled, true);
-assert.equal(get('answer').disabled, true);
+questionButtons()[38].emit('click');
+assert.deepEqual(radios().map(radio => radio.value), ['剣', '冠', '花', '星']);
+assert.deepEqual(get('choice-options').children.map(option => option.children[1].textContent), ['①', '②', '③', '④']);
+radios()[0].checked = true;
+get('answer-choices').emit('change');
+get('confirm-answer').emit('click');
 questionButtons()[0].emit('click');
 assert.equal(get('answer').value, 'カイシ');
 assert.equal(get('answer').disabled, true);
 get('answer').value = '未確定の変更';
 get('end-exam').emit('click');
-assert.equal(get('score').textContent, '11 / 11 問正解');
-assert.equal(get('points-score').textContent, '22 / 22 点');
-assert.deepEqual(get('review').children.map(row => row.children[0].textContent), Array.from({ length: 11 }, (_, index) => `第${index === 10 ? 24 : index + 1}問　正解（2 / 2点）`));
+assert.equal(get('score').textContent, '41 / 41 問正解');
+assert.equal(get('points-score').textContent, '82 / 82 点');
+const canonicalAnswers = [
+  'かいし', 'かふぇ', '腹', 'ほうせき', '時計', 'にく', '空', 'ドイツ', 'こはだ', '記録',
+  'たたかい', '二進数', 'そうき', 'サイト', 'IDEA', 'らべる', 'ツウシン', 'とりい', 'てんかい', 'ヨロン',
+  'トウカイ', 'ちょうせい', 'かもく', 'シリアルナンバー', 'リレー', 'ココロ', 'ライオン', 'アンシンカン', 'WINE', 'うちゅう',
+  'Film', 'トキ', 'おりあい', 'せいち', 'Deep', 'TOMATO', 'ろうそく', 'コウエン', '剣', 'てんさい', 'きょうてき',
+];
+assert.deepEqual(get('review').children.map(row => row.children[1].textContent.split(' ／ 正答 ')[1]), canonicalAnswers);
+assert.deepEqual(get('review').children.map(row => row.children[0].textContent), Array.from({ length: 41 }, (_, index) => `第${index === 40 ? 50 : index + 1}問　正解（2 / 2点）`));
 get('return').emit('click');
-selection('Speed', 5, 11);
+selection('Speed', 5, 41);
 
 for (const response of ['何奴', '独逸']) {
   get('start').emit('click');
@@ -207,6 +258,8 @@ for (const response of ['何奴', '独逸']) {
   get('return').emit('click');
 }
 
+// Exercise the existing Order flow with its release flag enabled only for this test.
+vm.runInContext('exams[2].comingSoon = false', context);
 get('previous').emit('click');
 get('start').emit('click');
 assert.equal(questionButtons()[1].disabled, false);

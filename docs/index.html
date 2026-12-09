@@ -36,11 +36,20 @@
     .carousel { --card-width: clamp(206px, 25vw, 278px); --spread: clamp(155px, 21vw, 225px); }
     .stage { position: relative; height: calc(var(--card-width) + 32px); overflow: hidden; overflow: clip; touch-action: pan-y; perspective: 1100px; cursor: grab; user-select: none; }
     .stage.dragging, .stage.dragging .card { cursor: grabbing; }
-    .card { position: absolute; left: 50%; top: 8px; display: grid; grid-template-rows: auto 1fr auto; align-items: center; width: var(--card-width); aspect-ratio: 1.06; padding: 20px 22px; background: var(--card-color); border: 1px solid var(--card-line); border-radius: 10px; text-align: left; transform: translate3d(calc(-50% + var(--x)), var(--y), 0) rotateY(var(--rotation)) scale(var(--scale)); box-shadow: 0 5px 12px #3a3b3110; transition: transform 360ms cubic-bezier(.2,.72,.25,1), box-shadow 280ms; cursor: grab; }
+    .card { position: absolute; left: 50%; top: 8px; display: grid; grid-template-rows: 1fr auto; align-items: center; width: var(--card-width); aspect-ratio: 1.06; padding: 20px 22px; background: var(--card-color); border: 1px solid var(--card-line); border-radius: 10px; text-align: center; transform: translate3d(calc(-50% + var(--x)), var(--y), 0) rotateY(var(--rotation)) scale(var(--scale)); box-shadow: 0 5px 12px #3a3b3110; transition: transform 360ms cubic-bezier(.2,.72,.25,1), box-shadow 280ms; cursor: grab; }
     .card[aria-pressed="true"] { box-shadow: 0 16px 25px -11px #33362931, 0 3px 6px #3336290d; }
     .dragging .card { transition: none; }
-    .card-kind, .card-meta { font-size: .75rem; letter-spacing: .09em; color: #4d534b; }
-    .card-meta { border-top: 1px solid var(--card-line); padding-top: 12px; display: flex; gap: 15px; }
+    .card-meta { display: flex; justify-content: center; gap: 20px; border-top: 1px solid var(--card-line); padding-top: 12px; font-size: .875rem; color: #4d534b; font-variant-numeric: tabular-nums; }
+    .card-meta > span, .specs dt { display: flex; align-items: center; gap: 8px; }
+    .stat-icon { position: relative; display: inline-block; flex: none; width: 15px; height: 15px; border: 1.5px solid currentColor; }
+    .stat-icon.clock { border-radius: 50%; }
+    .stat-icon.clock::after { content: ''; position: absolute; left: 50%; top: 2px; width: 4px; height: 5px; border-left: 1.5px solid; border-bottom: 1.5px solid; }
+    .stat-icon.questions { width: 12px; border-radius: 2px; }
+    .stat-icon.questions::after { content: ''; position: absolute; inset: 4px 2px auto; height: 4px; border-block: 1px solid; }
+    .card[data-coming-soon="true"] { grid-template-rows: 1fr; background: repeating-linear-gradient(135deg, #ededed 0 10px, #e8e8e8 10px 20px); border-color: #c9c9c9; color: #505050; }
+    .card-status { display: inline-flex; align-items: center; gap: 8px; margin-top: 14px; padding: 5px 10px; border-radius: 3px; background: #dadada; color: #414141; font-size: .75rem; letter-spacing: .08em; }
+    .lock-icon { position: relative; width: 10px; height: 8px; margin-top: 4px; border-radius: 2px; background: currentColor; }
+    .lock-icon::before { content: ''; position: absolute; inset: -5px 2px auto; height: 6px; border: 1px solid; border-radius: 4px 4px 0 0; }
     .card-name { display: block; font: 600 clamp(2.55rem, 5.3vw, 4.45rem)/1 var(--sans); letter-spacing: -.045em; }
     .card-tag { display: block; font-size: clamp(.76rem, 1.2vw, .875rem); margin-top: 13px; line-height: 1.65; }
     .controls { display: flex; align-items: center; justify-content: center; gap: 20px; }
@@ -194,12 +203,12 @@
           <p class="detail-label">試験概要</p>
           <h2 class="detail-title" id="detail-title" lang="en"></h2>
           <p class="description" id="description"></p>
-          <details id="rule-details"><summary>試験ルール（仮）</summary><ul class="rules" id="rules"></ul></details>
+          <details id="rule-details"><summary>試験ルール</summary><ul class="rules" id="rules"></ul></details>
         </div>
         <aside aria-label="試験仕様と受検">
           <dl class="specs">
-            <div><dt>制限時間（仮）</dt><dd><strong id="duration"></strong>分</dd></div>
-            <div><dt>問題数（仮）</dt><dd><strong id="total"></strong>問</dd></div>
+            <div><dt><span class="stat-icon clock" aria-hidden="true"></span>制限時間</dt><dd><strong id="duration"></strong>分</dd></div>
+            <div><dt><span class="stat-icon questions" aria-hidden="true"></span>問題数</dt><dd><strong id="total"></strong>問</dd></div>
           </dl>
           <button type="button" class="primary" id="start">デモを受検する</button>
           <p class="note" id="demo-note"></p>
@@ -259,33 +268,266 @@
   <script>
     const exams = [
       {
-        name: 'Speed', kind: '早解き', tag: '簡単だし、試験時間は5分でいいよね。',
-        color: '#e9eef0', line: '#c8d3d8', minutes: 5, total: 11,
+        name: 'Speed', tag: '悩んでる時間は無い',
+        color: '#e9eef0', line: '#c8d3d8', minutes: 5, total: 41,
         description: '短い謎を次々に解く早解き試験。解く順番は自由です。少し詰まったら、次の問題に進むのも手です。',
         rules: ['問題は自由な順番で解答できます。', '誤答による減点はありません。', '時間切れで自動提出されます。'],
         questions: [
-          { image: 'images/speed-01.png', alt: '左向きの矢印に「しいかはえたこ」と書かれている。', points: 2, answers: ['かいし', '開始', '怪死', '懐紙', '解止', '会誌', '海士', '改氏', '回視', '介詞', '海市', '会子', '会試', '回賜', '戒師', '改詩', '會試', '芥子', '開市'], explanation: '矢印の向きに沿って右から読むと「こたえはかいし」になります。' },
-          { image: 'images/speed-02.png', alt: '頭に葉を載せたタヌキの絵。その下に「たかたたふぇた」と書かれている。', points: 2, answers: ['かふぇ'], explanation: 'タヌキを「た抜き」と読み、「た」の字を取り除きます。' },
-          { image: 'images/speed-03.png', alt: '3行3列のマスと、最下段の中央の下に追加の1マス。点線は、左から上段中央を通って上の「赤」へ、左から中段左を通って下の「玉」へ、右から中段右を通って下の「？」へ向かう。', points: 2, answers: ['はら', '腹', '原', '胎', '肚'] },
-          { image: 'images/speed-04.png', alt: '5マスの列が4段。上から「は□ふ□□」「あ□□□お」「□し□□そ」「か□□け□」。下向きの矢印が上から順に5、3、4、2番目のマスを通る。', points: 2, answers: ['宝石', '宝籍', 'ほうせき'] },
-          { image: 'images/speed-05.png', alt: '十字の点線が入った枠が二つ。左の枠に「日」と「寺」、右の枠に「言」と「十」。答えは二字熟語。', points: 2, answers: ['時計', 'とけい'] },
-          { image: 'images/speed-06.png', alt: 'シカ、カニ、はてな、くしを時計回りに矢印でつないだ図。答えは2文字。', points: 2, answers: ['肉', 'にく', '二駆'] },
-          { image: 'images/speed-07.png', alt: 'ト音記号と五線譜。最初の音符は一番下の線、2、3個目は下から2本目の線、4個目はその一つ上の間にある。最初の2音をつなぐ連桁に「味噌」、後半の2音の連桁に「？」。', points: 2, answers: ['空', 'そら', '宙', '昊'] },
-          { image: 'images/speed-08.png', alt: '左から7列。赤枠の縦2マス、下段に3がある縦2マス、上段だけの1マス、下段に2がある縦2マス、縦2マスが二列、青枠の上段1マスに1。「123が表す国は？」。', points: 2, answers: ['どいつ'] },
-          { image: 'images/speed-09.png', alt: '「呼吸は無いんだ」「今の問題番号を表す単語を二つ消せ」「残った3文字の魚が答え」。', points: 2, answers: ['こはだ', '小鰭'] },
-          { image: 'images/speed-10.png', alt: '下向きの矢印で「…」「オルカ」「枯れ木」「？」「区分け」「…」が上から順につながっている。', points: 2, answers: ['記録', '季肋', '鬼籙', 'きろく'] },
           {
-            number: 24,
-            image: 'images/speed-24.png',
-            alt: 'あり：当たり、割合、誤り。なし：話、社内、品物。どちらにも入るのは？',
+            image: 'images/speed-01.png',
+            alt: "左向きの矢印に「しいかはえたこ」と書かれている。",
             points: 2,
-            choices: ['アフィリエイト', 'シリアルナンバー', 'シンクロナイズ', 'アディショナル'],
-            answers: ['シリアルナンバー']
+            answers: ["かいし", "開始", "怪死", "懐紙", "解止", "会誌", "海士", "改氏", "回視", "介詞", "海市", "カイシ", "会子", "会試", "回賜", "戒師", "改詩", "會試", "芥子", "開市"],
+            explanation: "矢印の向きに沿って右から読むと「こたえはかいし」になります。",
+          },
+          {
+            image: 'images/speed-02.png',
+            alt: "頭に葉を載せたタヌキの絵。その下に「たかたたふぇた」と書かれている。",
+            points: 2,
+            answers: ["かふぇ", "CAFE"],
+            explanation: "タヌキを「た抜き」と読み、「た」の字を取り除きます。",
+          },
+          {
+            image: 'images/speed-03.png',
+            alt: "3行3列のマスと、最下段の中央の下に追加の1マス。点線は、左から上段中央を通って上の「赤」へ、左から中段左を通って下の「玉」へ、右から中段右を通って下の「？」へ向かう。",
+            points: 2,
+            answers: ["腹", "原", "胎", "ハラ", "肚", "はら"],
+          },
+          {
+            image: 'images/speed-04.png',
+            alt: "5マスの列が4段。上から「は□ふ□□」「あ□□□お」「□し□□そ」「か□□け□」。下向きの矢印が上から順に5、3、4、2番目のマスを通る。",
+            points: 2,
+            answers: ["ほうせき", "宝石", "宝籍"],
+          },
+          {
+            image: 'images/speed-05.png',
+            alt: "十字の点線が入った枠が二つ。左の枠に「日」と「寺」、右の枠に「言」と「十」。答えは二字熟語。",
+            points: 2,
+            answers: ["時計", "とけい"],
+          },
+          {
+            image: 'images/speed-06.png',
+            alt: "シカ、カニ、はてな、くしを時計回りに矢印でつないだ図。答えは2文字。",
+            points: 2,
+            answers: ["にく", "肉", "二駆"],
+          },
+          {
+            image: 'images/speed-07.png',
+            alt: "ト音記号と五線譜。最初の音符は一番下の線、2、3個目は下から2本目の線、4個目はその一つ上の間にある。最初の2音をつなぐ連桁に「味噌」、後半の2音の連桁に「？」。",
+            points: 2,
+            answers: ["空", "ソラ", "宙", "昊", "そら"],
+          },
+          {
+            image: 'images/speed-08.png',
+            alt: "左から7列。赤枠の縦2マス、下段に3がある縦2マス、上段だけの1マス、下段に2がある縦2マス、縦2マスが二列、青枠の上段1マスに1。「123が表す国は？」。",
+            points: 2,
+            answers: ["ドイツ", "どいつ"],
+          },
+          {
+            image: 'images/speed-09.png',
+            alt: "「呼吸は無いんだ」「今の問題番号を表す単語を二つ消せ」「残った3文字の魚が答え」。",
+            points: 2,
+            answers: ["こはだ", "小鰭", "コハダ"],
+          },
+          {
+            image: 'images/speed-10.png',
+            alt: "下向きの矢印で「…」「オルカ」「枯れ木」「？」「区分け」「…」が上から順につながっている。",
+            points: 2,
+            answers: ["記録", "季肋", "鬼籙", "きろく"],
+          },
+          {
+            image: 'images/speed-11.png',
+            alt: "この状況を表す回文を作れ。○○○○く○○○○。答え。VS",
+            points: 2,
+            answers: ["たたかい", "戦い", "タタカイ", "闘い"],
+          },
+          {
+            image: 'images/speed-12.png',
+            alt: "しょう。… 珊瑚礁。んすう。… 　？",
+            points: 2,
+            answers: ["二進数", "2進数", "にしんすう"],
+          },
+          {
+            image: 'images/speed-13.png',
+            alt: "1, 3, 5, 7,。③○②。2, 3, 5, 7,。①○②。①②③ ＝ ？。…。…",
+            points: 2,
+            answers: ["そうき", "早期", "想起", "総記", "掻器", "双喜", "送気", "壮気", "掃気", "搔器", "操機", "装軌", "爽気", "霜気"],
+          },
+          {
+            image: 'images/speed-14.png',
+            alt: "くさ。からだ。そと。？",
+            points: 2,
+            answers: ["サイト", "催吐"],
+          },
+          {
+            image: 'images/speed-15.png',
+            alt: "１３５ … Ａ。８５１４ … 頭。９４５１ ＝ ？",
+            points: 2,
+            answers: ["IDEA", "あいであ", "あいでぃあ"],
+          },
+          {
+            image: 'images/speed-16.png',
+            alt: "S。か。の。ら。と。を。べ。あ。な。る。け。せ。G。SからGまで最短で辿れ。答えは３文字",
+            points: 2,
+            answers: ["らべる"],
+          },
+          {
+            image: 'images/speed-17.png',
+            alt: "Speed 第17問の問題図",
+            points: 2,
+            answers: ["ツウシン", "通信", "痛心", "通訊", "通身"],
+          },
+          {
+            image: 'images/speed-18.png',
+            alt: "ね。？",
+            points: 2,
+            answers: ["とりい", "鳥居"],
+          },
+          {
+            image: 'images/speed-19.png',
+            alt: "…。＝。？",
+            points: 2,
+            answers: ["てんかい", "展開", "転回", "天界", "天開", "転会"],
+          },
+          {
+            image: 'images/speed-20.png',
+            alt: "無いところ読め",
+            points: 2,
+            answers: ["ヨロン", "世論", "余論", "輿論", "餘論"],
+          },
+          {
+            image: 'images/speed-21.png',
+            alt: "コ。ト。ウ。カ。イ。タ。エ。ハ。全て埋めて読め。※回転・反転禁止",
+            points: 2,
+            answers: ["トウカイ", "倒壊", "韜晦", "当会", "投壊", "倒潰", "冬海", "踏海", "倒海", "島回"],
+          },
+          {
+            image: 'images/speed-22.png',
+            alt: "を 答えよ",
+            points: 2,
+            answers: ["ちょうせい", "調整", "長征", "長生", "調製", "調声", "長逝", "町制", "朝政", "調性", "長声", "町政", "町勢", "聴政", "鳥声", "聴性", "嘲世", "腸整"],
+          },
+          {
+            image: 'images/speed-23.png',
+            alt: "①⇒。②⇒。⇐③。か。も。く",
+            points: 2,
+            answers: ["かもく", "科目", "寡黙", "火木", "下目", "課目"],
+          },
+          {
+            image: 'images/speed-24.png',
+            alt: "あり：あたり、わりあい、あやまり。なし：はなし、しゃない、しなもの。どちらにも入るのは？ ① アフィリエイト、② シリアルナンバー、③ シンクロナイズ、④ リレーショナル。",
+            points: 2,
+            choices: ["アフィリエイト", "シリアルナンバー", "シンクロナイズ", "リレーショナル"],
+            answers: ["シリアルナンバー"],
+          },
+          {
+            image: 'images/speed-25.png',
+            alt: "①①①①❶❶❶。②❷❷❷②②②②。❸❸❸③③③③。❹❹❹④④④④ を答えよ。これらが全て３文字の単語になる時、",
+            points: 2,
+            answers: ["リレー"],
+          },
+          {
+            image: 'images/speed-26.png',
+            alt: "●●● が答え",
+            points: 2,
+            answers: ["ココロ", "心", "こゝろ"],
+          },
+          {
+            image: 'images/speed-27.png',
+            alt: "今休閉次。ー ヘ木門欠。？？？？",
+            points: 2,
+            answers: ["ライオン", "LION"],
+          },
+          {
+            image: 'images/speed-28.png',
+            alt: "ン。ン。ン",
+            points: 2,
+            answers: ["アンシンカン", "安心感"],
+          },
+          {
+            image: 'images/speed-29.png',
+            alt: "Ｋ。W。…。…。＝。？。答えは4文字。Ａ",
+            points: 2,
+            answers: ["WINE", "ワイン"],
+          },
+          {
+            image: 'images/speed-30.png',
+            alt: "き。か。う。…　気象。＝　  ？。…　課題。(4文字)",
+            points: 2,
+            answers: ["うちゅう", "宇宙", "雨中", "雨注", "右中"],
+          },
+          {
+            image: 'images/speed-31.png',
+            alt: "→。→。→。○ａ○○。○ｗ○○。○ｌ○。？。~~~~~~",
+            points: 2,
+            answers: ["Film", "フィルム", "フイルム"],
+          },
+          {
+            image: 'images/speed-32.png',
+            alt: "同じ頂点の数同士を線でつなげ",
+            points: 2,
+            answers: ["トキ", "時", "斎", "鴇", "鬨", "刻", "朱鷺", "閧", "鯨波", "鴾"],
+          },
+          {
+            image: 'images/speed-33.png',
+            alt: "右薬指。左人差し指。右中指。左小指。右中指",
+            points: 2,
+            answers: ["おりあい", "折り合い", "折合い", "折合"],
+          },
+          {
+            image: 'images/speed-34.png',
+            alt: "ょう。ゅう。き。いっ。だい。に共通して入る3文字は？",
+            points: 2,
+            answers: ["せいち", "聖地", "精緻", "整地", "生地", "静置", "正値", "整置", "清緻", "西馳"],
+          },
+          {
+            image: 'images/speed-35.png',
+            alt: "今受けているもの。＝。Ｓ③②②①。①②②③ が 答え",
+            points: 2,
+            answers: ["Deep", "ディープ"],
+          },
+          {
+            image: 'images/speed-36.png',
+            alt: "TOMATO。真ん中に鏡を置け",
+            points: 2,
+            answers: ["TOMATO", "トマト"],
+          },
+          {
+            image: 'images/speed-37.png',
+            alt: "四季の間を順に読め。は。る。ろ。つ。な。う。あ。き。そ。ふ。ゆ。く",
+            points: 2,
+            answers: ["ろうそく", "蝋燭", "蠟燭"],
+          },
+          {
+            image: 'images/speed-38.png',
+            alt: "答えは",
+            points: 2,
+            answers: ["コウエン", "公園", "公演", "講演", "後援", "好演", "黄鉛", "光炎", "口演", "口炎", "宏遠", "紅炎", "高遠", "香煙", "口縁", "降園", "講筵", "後縁", "後燕", "公苑", "好縁", "後円", "後園", "後苑", "抗炎", "溘焉", "紅焔", "航援", "鉱煙", "香烟", "高鉛", "黄煙", "好塩", "広遠"],
+          },
+          {
+            image: 'images/speed-39.png',
+            alt: "・2。・。・1。4・。・5。6・。7・。8・。・9。・。・11。・12。3。10。1,2,3,1,4,3,5,6,7,8,9,10,11,12,2 の順に繋げ。現れた形が答え。① 剣　　　　② 冠　　　　③ 花　　　　④ 星",
+            points: 2,
+            choices: ["剣", "冠", "花", "星"],
+            answers: ["剣"],
+          },
+          {
+            image: 'images/speed-40.png',
+            alt: "？。(4文字)",
+            points: 2,
+            answers: ["てんさい", "天才", "天災", "転載", "天際", "甜菜", "テンサイ", "天裁", "点菜"],
+          },
+          {
+            number: 50,
+            image: 'images/speed-50.png',
+            alt: "答えの頭文字を読め。左から10、20、30、40、50の箱が並び、20の箱だけ一回り小さい。",
+            points: 2,
+            answers: ["きょうてき"],
           }
         ]
       },
       {
-        name: 'Deep', kind: 'じっくり', tag: 'たった5問です。時間はたっぷりあります。',
+        name: 'Deep', comingSoon: true,
         color: '#e9ede4', line: '#cbd4c4', minutes: 30, total: 5, demoSeconds: 180,
         description: '手がかりを一つずつ組み合わせて解く試験。最初に思いついた答えが、すべての条件を満たすか確かめてみてください。',
         rules: ['問題は自由な順番で解答できます。', '全問同じ配点です。', '時間切れで自動提出されます。'],
@@ -295,7 +537,7 @@
         ]
       },
       {
-        name: 'Order', kind: '順番固定', tag: '前の問題には、もう戻れません。',
+        name: 'Order', comingSoon: true,
         color: '#f2e9e1', line: '#decec0', minutes: 12, total: 10, demoSeconds: 90, forwardOnly: true,
         description: '問題を1問ずつ順番に解く試験。「解答する」で確定して次へ進めます。問題一覧から次の問題を選ぶと、未解答のまま進めます。',
         rules: ['一度進んだら前の問題には戻れません。', '「解答する」を押した解答を採点します。', '時間切れで自動提出されます。'],
@@ -328,7 +570,15 @@
       card.setAttribute('aria-controls', 'details');
       card.style.setProperty('--card-color', exam.color);
       card.style.setProperty('--card-line', exam.line);
-      card.innerHTML = `<span class="card-kind">${exam.kind}</span><span><span class="card-name" lang="en">${exam.name}</span><span class="card-tag">${exam.tag}</span></span><span class="card-meta"><span>${exam.minutes}分</span><span>${exam.total}問</span><span>仮仕様</span></span>`;
+      const title = `<span class="card-name" lang="en">${exam.name}</span>`;
+      if (exam.comingSoon) {
+        card.setAttribute('data-coming-soon', 'true');
+        card.innerHTML = `<span>${title}<span class="card-status" lang="en"><span class="lock-icon" aria-hidden="true"></span>Coming Soon</span></span>`;
+      } else {
+        card.innerHTML = `<span>${title}<span class="card-tag">${exam.tag}</span></span>
+          <span class="card-meta"><span><span class="stat-icon clock" aria-hidden="true"></span><span class="sr-only">制限時間</span>${exam.minutes}分</span>
+          <span><span class="stat-icon questions" aria-hidden="true"></span><span class="sr-only">問題数</span>${exam.total}問</span></span>`;
+      }
       card.addEventListener('click', () => select(index));
       stage.append(card);
       return card;
@@ -357,6 +607,13 @@
       cards.forEach((card, i) => card.setAttribute('aria-pressed', String(i === selected)));
       get('count').textContent = `${pad(selected + 1)} / ${pad(exams.length)}`;
       get('selection-status').textContent = `${exam.name}を選択。${selected + 1}件目、全${exams.length}件。`;
+      get('details').hidden = Boolean(exam.comingSoon);
+      get('start').disabled = Boolean(exam.comingSoon);
+      if (focusCard) cards[selected].focus({ preventScroll: true });
+      if (exam.comingSoon) {
+        get('selection-status').textContent += '公開準備中です。';
+        return;
+      }
       get('detail-title').textContent = exam.name;
       get('description').textContent = exam.description;
       get('duration').textContent = exam.minutes;
@@ -364,7 +621,6 @@
       get('rules').replaceChildren(...exam.rules.map(rule => Object.assign(document.createElement('li'), { textContent: rule })));
       const demoTime = exam.demoSeconds ? `${exam.demoSeconds}秒` : `${exam.minutes}分`;
       get('demo-note').textContent = `デモは${demoTime}・全${exam.questions.length}問。`;
-      if (focusCard) cards[selected].focus({ preventScroll: true });
     }
 
     stage.addEventListener('pointerdown', event => {
@@ -449,7 +705,7 @@
         radio.name = 'answer-choice';
         radio.value = choice;
         radio.checked = choice === confirmedAnswer;
-        caption.textContent = `${'①②③④'[index]} ${choice}`;
+        caption.textContent = '①②③④'[index];
         label.append(radio, caption);
         answerRadios.push(radio);
         return label;
@@ -504,6 +760,7 @@
 
     function start() {
       const exam = exams[selected];
+      if (exam.comingSoon) return;
       const seconds = exam.demoSeconds ?? exam.minutes * 60;
       attempt = { exam, index: 0, answers: exam.questions.map(() => ''), deadline: Date.now() + seconds * 1000 };
       get('question-list').replaceChildren(...exam.questions.map((question, index) => {
@@ -657,8 +914,9 @@
         (answerRadios[0] ?? answer).focus();
         return;
       }
-      const value = answerDraft();
-      if (!value) return;
+      const draft = answerDraft();
+      if (!draft) return;
+      const value = answerRadios.length ? draft : draft.replace(/[A-ZＡ-Ｚａ-ｚ]/g, letter => letter.normalize('NFKC').toLowerCase());
       answers[index] = value;
       answer.value = value;
       updateAnswerState();
