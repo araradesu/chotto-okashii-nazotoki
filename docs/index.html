@@ -195,7 +195,14 @@
     .review-preview { width: min(calc(100% - 24px), 640px); padding: clamp(12px, 3vw, 22px); }
     .review-preview h2 { margin: 0 0 10px; font-size: 1rem; }
     .review-preview img { display: block; width: auto; max-width: 100%; height: auto; max-height: min(62dvh, 540px); margin: 0 auto 14px; object-fit: contain; }
-    .review-preview .plain { display: block; margin: 0 auto; }
+    .review-preview-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+    #open-question-gallery { width: 100%; margin-top: 8px; }
+    .question-gallery { width: min(calc(100% - 24px), 960px); padding: clamp(12px, 3vw, 24px); }
+    .question-gallery h2 { margin: 0 44px 16px 0; font-size: 1.15rem; }
+    .question-gallery-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: clamp(3px, 1vw, 10px); }
+    .question-gallery-grid button { min-width: 0; padding: 0; border: 1px solid var(--rule); background: white; cursor: zoom-in; }
+    .question-gallery-grid button:is(:hover, :focus-visible) { outline: 2px solid var(--focus); outline-offset: -2px; }
+    .question-gallery-grid img { display: block; width: 100%; aspect-ratio: 1; object-fit: contain; }
     .review :is(th, td):is(:first-child, :nth-child(2), :nth-child(4)) { white-space: nowrap; }
     .review thead th:is(:first-child, :nth-child(2), :nth-child(4)) { width: 12%; }
     .review thead th:last-child { width: 28%; }
@@ -328,6 +335,7 @@
             <div><dt><span class="stat-icon questions" aria-hidden="true"></span>問題数</dt><dd><strong id="total"></strong>問</dd></div>
           </dl>
           <button type="button" class="primary" id="start">試験開始</button>
+          <button type="button" class="plain" id="open-question-gallery" aria-haspopup="dialog" aria-controls="question-gallery" hidden>問題・解説を見る</button>
         </aside>
       </dialog>
     </div>
@@ -406,15 +414,24 @@
         <button type="button" class="primary" id="confirm-end">終了する</button>
       </div>
     </dialog>
+    <dialog class="details question-gallery" id="question-gallery" aria-labelledby="question-gallery-title">
+      <button type="button" class="overview-close" id="close-question-gallery" aria-label="問題・解説一覧を閉じる" autofocus>×</button>
+      <h2 id="question-gallery-title">問題・解説</h2>
+      <div class="question-gallery-grid" id="question-gallery-grid"></div>
+    </dialog>
     <dialog class="details review-preview" id="review-preview" aria-labelledby="review-preview-title">
       <h2 id="review-preview-title"></h2>
       <img id="review-preview-image" alt="">
-      <button type="button" class="plain" id="close-review-preview" autofocus>閉じる</button>
+      <div class="review-preview-actions">
+        <button type="button" class="plain" id="close-review-preview" autofocus>閉じる</button>
+        <button type="button" class="plain" id="toggle-review-explanation">解説を見る</button>
+      </div>
     </dialog>
   </main>
   <script>
     const exams = [
       {
+        explanationDirectory: 'images/explanations',
         name: 'Speed', tag: '悩んでる時間は無い',
         color: '#e9eef0', line: '#c8d3d8', minutes: 10, total: 50,
         description: '難しいだけの謎はストレスだと思うので、簡単な謎だけにしておきました。\n「文字入力が間に合わない」とか、言い訳しないで下さい。',
@@ -596,8 +613,8 @@
             answers: ["アンシンカン", "安心感"],
           },
           {
-            image: 'images/speed-29-v2.png',
-            alt: "4文字の枠が3行。上段は3文字目がKで親指を立てたマーク、中段は4文字目がGで丸印、下段は1文字目がWで「＝？」。答えは4文字。",
+            image: 'images/speed-29-v3.png',
+            alt: "4文字の枠が3行。上段は3文字目がKで親指を立てたマーク、中段は1文字目がR、4文字目がGで丸印、下段は1文字目がWで「＝？」。答えは4文字。",
             points: 2,
             answers: ["WINE", "ワイン"],
           },
@@ -769,6 +786,7 @@
     const loop = index => (index + exams.length) % exams.length;
     const pad = value => String(value).padStart(2, '0');
     const lastResultLabels = new Map();
+    const completedExams = new Set();
     const lastResultKey = name => `chotto-nazotoki:last-result:${name}`;
 
     function readLastResult(name) {
@@ -788,6 +806,7 @@
     }
 
     function saveLastResult(exam, { score, totalPoints, seconds }) {
+      completedExams.add(exam.name);
       const record = { rank: rankForScore(totalPoints ? score * 100 / totalPoints : 0), score, seconds };
       const label = lastResultLabels.get(exam.name);
       if (label) label.textContent = lastResultText(record);
@@ -1181,18 +1200,12 @@
       get('review').replaceChildren(...entries.map(({ number: questionNumber, submitted, correct, expected: correctAnswer, points }, index) => {
         const row = document.createElement('tr');
         const number = Object.assign(document.createElement('th'), { scope: 'row' });
-        const { image, alt } = attempt.exam.questions[index];
+        const { image } = attempt.exam.questions[index];
         if (image) {
           const preview = Object.assign(document.createElement('button'), { type: 'button', className: 'review-question', textContent: pad(questionNumber) });
           preview.setAttribute('aria-label', `第${questionNumber}問の画像を表示`);
           preview.setAttribute('aria-haspopup', 'dialog');
-          preview.addEventListener('click', () => {
-            get('review-preview-title').textContent = `第${questionNumber}問`;
-            const previewImage = get('review-preview-image');
-            previewImage.alt = alt ?? '';
-            previewImage.src = image;
-            get('review-preview').showModal();
-          });
+          preview.addEventListener('click', () => openQuestionPreview(attempt.exam, index));
           number.append(preview);
         } else {
           number.textContent = pad(questionNumber);
@@ -1294,7 +1307,30 @@
       get('question-title').focus({ preventScroll: true });
     }
 
-    get('close-review-preview').addEventListener('click', () => get('review-preview').close());
+    const questionPreview = get('review-preview');
+    const previewToggle = get('toggle-review-explanation');
+    let previewQuestion;
+    let previewExplanation;
+
+    function showPreviewImage(showExplanation) {
+      const image = get('review-preview-image');
+      image.alt = showExplanation ? `第${previewQuestion.number}問の解説` : previewQuestion.alt ?? '';
+      image.src = showExplanation ? previewExplanation : previewQuestion.image;
+      previewToggle.textContent = showExplanation ? '問題を見る' : '解説を見る';
+    }
+
+    function openQuestionPreview(exam, index) {
+      const number = index + 1;
+      previewQuestion = { ...exam.questions[index], number };
+      previewExplanation = exam.explanationDirectory ? `${exam.explanationDirectory}/speed-${pad(number)}.jpg` : '';
+      get('review-preview-title').textContent = `第${number}問`;
+      previewToggle.hidden = !previewExplanation;
+      showPreviewImage(false);
+      questionPreview.showModal();
+    }
+
+    get('close-review-preview').addEventListener('click', () => questionPreview.close());
+    previewToggle.addEventListener('click', () => showPreviewImage(previewToggle.textContent === '解説を見る'));
     get('extend-exam').addEventListener('click', startExtension);
     get('switch-result').addEventListener('click', () => {
       showResults(attempt.visibleResult === attempt.official ? attempt.extensionResult : attempt.official);
@@ -1313,9 +1349,33 @@
     get('open-rules').addEventListener('click', () => examRules.showModal());
     get('close-rules').addEventListener('click', () => examRules.close());
     const overview = get('details');
+    const gallery = get('question-gallery');
+    const galleryButton = get('open-question-gallery');
+    function canReviewExam(exam) {
+      return Boolean(exam.explanationDirectory && (completedExams.has(exam.name) || readLastResult(exam.name)));
+    }
+
     get('open-overview').addEventListener('click', () => {
-      if (!exams[selected].comingSoon && !overview.open) overview.showModal();
+      const exam = exams[selected];
+      if (exam.comingSoon || overview.open) return;
+      galleryButton.hidden = !canReviewExam(exam);
+      overview.showModal();
     });
+    galleryButton.addEventListener('click', () => {
+      const exam = exams[selected];
+      if (!overview.open || !canReviewExam(exam)) return;
+      get('question-gallery-title').textContent = `${exam.name}の問題・解説`;
+      get('question-gallery-grid').replaceChildren(...exam.questions.map((question, index) => {
+        const button = Object.assign(document.createElement('button'), { type: 'button' });
+        button.setAttribute('aria-label', `第${index + 1}問を拡大`);
+        button.setAttribute('aria-haspopup', 'dialog');
+        button.append(Object.assign(document.createElement('img'), { src: question.image, alt: '', loading: 'lazy' }));
+        button.addEventListener('click', () => openQuestionPreview(exam, index));
+        return button;
+      }));
+      gallery.showModal();
+    });
+    get('close-question-gallery').addEventListener('click', () => gallery.close());
     get('close-overview').addEventListener('click', () => overview.close());
     get('start').addEventListener('click', () => {
       if (!overview.open) return;

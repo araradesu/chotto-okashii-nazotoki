@@ -55,6 +55,11 @@ function advance(ms) {
   }
 }
 const window = Object.assign(new Element(), { scrollTo() {}, setTimeout(callback, delay) { timeouts.set(callback, now + delay); }, setInterval(callback) { intervals.set(++nextInterval, callback); return nextInterval; }, confirm() { return true; }, matchMedia() { return { matches: reduceMotion }; } });
+const savedResults = new Map();
+window.localStorage = {
+  getItem: key => savedResults.get(key) ?? null,
+  setItem: (key, value) => savedResults.set(key, value),
+};
 let now = 0;
 const context = vm.createContext({
   document, window, performance: { now: () => now }, Date: { now: () => now }, clearInterval(id) { intervals.delete(id); }
@@ -116,6 +121,7 @@ get('stage').children[0].emit('click');
 selection('Speed', 10, 50);
 
 get('open-overview').emit('click');
+assert.equal(get('open-question-gallery').hidden, true);
 assert.equal(get('details').open, true);
 window.emit('keydown', { key: 'ArrowRight' });
 assert.equal(get('detail-title').textContent, 'Speed');
@@ -143,7 +149,7 @@ assert.equal(get('confirm-answer').disabled, true);
 const questionButtons = () => get('question-list').children;
 assert.equal(questionButtons().length, 50);
 for (const [index, button] of questionButtons().entries()) {
-  const filename = `images/speed-${String(index + 1).padStart(2, '0')}${index === 28 ? "-v2" : ""}.png`;
+  const filename = `images/speed-${String(index + 1).padStart(2, '0')}${index === 28 ? "-v3" : ""}.png`;
   assert.equal(button.children[2].src, filename);
   assert.ok(readFileSync(new URL(`../docs/${filename}`, import.meta.url)).length > 0);
 }
@@ -334,6 +340,12 @@ get('review').children[32].children[0].children[0].emit('click');
 assert.equal(get('review-preview').open, true);
 assert.equal(get('review-preview-title').textContent, '第33問');
 assert.equal(get('review-preview-image').src, 'images/speed-33.png');
+const explanationToggle = get('toggle-review-explanation');
+explanationToggle.emit('click');
+assert.equal(get('review-preview-image').src, 'images/explanations/speed-33.jpg');
+assert.equal(explanationToggle.textContent, '問題を見る');
+explanationToggle.emit('click');
+assert.equal(get('review-preview-image').src, 'images/speed-33.png');
 get('close-review-preview').emit('click');
 assert.equal(get('review-preview').open, false);
 const rankForScore = vm.runInContext('rankForScore', context);
@@ -345,6 +357,28 @@ for (const [minimum, maximum, rank] of [
   assert.equal(rankForScore(maximum), rank);
 }
 get('return').emit('click');
+const savedSpeedResult = JSON.parse(savedResults.get('chotto-nazotoki:last-result:Speed'));
+assert.equal(savedSpeedResult.rank, '１級');
+assert.equal(savedSpeedResult.score, 100);
+// Simulate reopening the site with only the stored result available.
+vm.runInContext('completedExams.clear()', context);
+get('open-overview').emit('click');
+assert.equal(get('open-question-gallery').hidden, false);
+get('open-question-gallery').emit('click');
+assert.equal(get('question-gallery').open, true);
+const galleryQuestions = get('question-gallery-grid').children;
+assert.equal(galleryQuestions.length, 50);
+for (const [index, button] of galleryQuestions.entries()) {
+  button.emit('click');
+  assert.equal(get('review-preview-image').src, questionButtons()[index].children[2].src);
+  explanationToggle.emit('click');
+  const explanation = `images/explanations/speed-${String(index + 1).padStart(2, '0')}.jpg`;
+  assert.equal(get('review-preview-image').src, explanation);
+  assert.ok(readFileSync(new URL(`../docs/${explanation}`, import.meta.url)).length > 0);
+  get('close-review-preview').emit('click');
+}
+get('close-question-gallery').emit('click');
+get('close-overview').emit('click');
 selection('Speed', 10, 50);
 
 for (const response of ['何奴', '独逸']) {
