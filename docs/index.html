@@ -167,7 +167,10 @@
     @keyframes distinction-enter { from { opacity: 0; transform: translateY(5px); } }
     .result-heading { margin: 0 0 12px; color: var(--subtle); font-weight: 600; }
     .result-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 18px; }
-    .result-share { display: inline-flex; align-items: center; text-decoration: none; }
+    .result-sharing { display: none; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 10px; }
+    .result-sharing:has(.result-share:not([hidden])) { display: flex; }
+    .result-share { display: inline-flex; align-items: center; border-color: #171717; background: #171717; color: #fff; text-decoration: none; }
+    .result-share:hover { background: #353535; }
     .result-summary:has(#exam-rank[hidden]) .score { grid-template-columns: 1fr; }
     .reveal-answer { white-space: nowrap; padding: 3px 7px; border: 1px solid #aeb9ad; border-radius: 4px; color: #315644; background: #fffefa; font-size: .875rem; }
     .reveal-answer:hover { background: #e8ede7; }
@@ -341,9 +344,12 @@
           <h2 class="score" id="score" tabindex="-1"><span id="points-score"></span><span id="exam-rank"><span class="rank-label" id="rank-label"><span class="rank-prefix" id="rank-prefix"></span><span class="rank-number" id="rank-number"></span><span class="rank-suffix">級</span></span></span></h2>
           <p class="result-time" id="result-time">解答時間 <strong id="answer-time"></strong></p>
           <div class="result-actions">
-            <button class="primary" id="extend-exam" type="button">延長戦</button>
-            <a class="plain result-share" id="share-result" target="_blank" rel="noopener noreferrer" hidden>X（Twitter）に投稿</a>
+            <button class="primary" id="extend-exam" type="button">延長戦をする</button>
             <button class="plain" id="switch-result" type="button" hidden></button>
+          </div>
+          <div class="result-sharing" role="group" aria-label="Xに投稿する">
+            <a class="plain result-share" id="share-participation" target="_blank" rel="noopener noreferrer" hidden>受験したことを投稿する</a>
+            <a class="plain result-share" id="share-result" target="_blank" rel="noopener noreferrer" hidden>受験結果を投稿する</a>
           </div>
         </div>
         <table class="review">
@@ -1090,7 +1096,7 @@
       get('result-heading').textContent = official ? '試験結果' : '延長戦の結果';
       get('switch-result').textContent = official ? '延長戦の結果を見る' : '正式な試験結果を見る';
       get('switch-result').hidden = !attempt.extensionResult;
-      get('extend-exam').textContent = attempt.extension ? '延長戦を続ける' : '延長戦';
+      get('extend-exam').textContent = attempt.extension ? '延長戦を続ける' : '延長戦をする';
       get('review').replaceChildren(...entries.map(({ number: questionNumber, submitted, correct, expected: correctAnswer, points }, index) => {
         const row = document.createElement('tr');
         const number = Object.assign(document.createElement('th'), { scope: 'row', textContent: pad(questionNumber) });
@@ -1122,21 +1128,30 @@
       get('points-score').textContent = `${score}点`;
       const percentage = totalPoints ? score * 100 / totalPoints : 0;
       const rank = rankForScore(percentage);
-      const share = get('share-result');
-      share.hidden = !official;
+      const shareParticipation = get('share-participation');
+      const shareResult = get('share-result');
+      shareParticipation.hidden = !official;
+      shareResult.hidden = !official;
       if (official) {
-        const post = [
-          '#ちょっとおかしい謎解き模擬試験',
+        const examName = attempt.exam.name;
+        const postLink = lines => {
+          const post = [
+            '#ちょっとおかしい謎解き模擬試験',
+            ...lines,
+            '',
+            '受験はコチラから↓',
+            'https://araradesu.github.io/chotto-okashii-nazotoki/',
+          ].join('\n');
+          return `https://twitter.com/intent/tweet?text=${encodeURIComponent(post)}`;
+        };
+        shareParticipation.href = postLink([`「${examName}」を受験した！`]);
+        shareResult.href = postLink([
           '＜受験結果＞',
-          `試験名：${attempt.exam.name}`,
+          `試験名：${examName}`,
           `点数：${score}点`,
           '',
           `【${rank}】合格！`,
-          '',
-          '受験はコチラから↓',
-          'https://araradesu.github.io/chotto-okashii-nazotoki/',
-        ].join('\n');
-        share.href = `https://twitter.com/intent/tweet?text=${encodeURIComponent(post)}`;
+        ]);
       }
       const rankLabel = get('rank-label');
       rankLabel.dataset.rank = rank;

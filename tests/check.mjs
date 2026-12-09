@@ -293,6 +293,14 @@ advance(1);
 assert.equal(get('exam-intro').hidden, true);
 assert.equal(get('session').inert, false);
 assert.equal(get('points-score').textContent, '100点');
+assert.equal(get('share-participation').hidden, false);
+const participationUrl = new URL(get('share-participation').href);
+assert.equal(participationUrl.origin + participationUrl.pathname, 'https://twitter.com/intent/tweet');
+assert.equal(participationUrl.searchParams.get('text'), `#ちょっとおかしい謎解き模擬試験
+「Speed」を受験した！
+
+受験はコチラから↓
+https://araradesu.github.io/chotto-okashii-nazotoki/`);
 assert.equal(get('share-result').hidden, false);
 const shareUrl = new URL(get('share-result').href);
 assert.equal(shareUrl.origin + shareUrl.pathname, 'https://twitter.com/intent/tweet');
@@ -397,6 +405,7 @@ get('confirm-answer').emit('click');
 assert.equal(questionButtons()[1].attributes.get('data-extension-state'), 'confirmed');
 get('end-exam').emit('click');
 assert.equal(get('result-heading').textContent, '延長戦の結果');
+assert.equal(get('share-participation').hidden, true);
 assert.equal(get('share-result').hidden, true);
 assert.equal(get('points-score').textContent, '4点');
 assert.equal(get('exam-rank').hidden, true);
