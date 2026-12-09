@@ -143,7 +143,7 @@ assert.equal(get('confirm-answer').disabled, true);
 const questionButtons = () => get('question-list').children;
 assert.equal(questionButtons().length, 50);
 for (const [index, button] of questionButtons().entries()) {
-  const filename = `images/speed-${String(index + 1).padStart(2, '0')}.png`;
+  const filename = `images/speed-${String(index + 1).padStart(2, '0')}${index === 28 ? "-v2" : ""}.png`;
   assert.equal(button.children[2].src, filename);
   assert.ok(readFileSync(new URL(`../docs/${filename}`, import.meta.url)).length > 0);
 }
