@@ -29,7 +29,7 @@
     .shell { width: min(100% - 56px, 1040px); margin-inline: auto; }
     .masthead { min-height: 62px; display: flex; justify-content: space-between; align-items: center; gap: 1rem; border-bottom: 1px solid var(--rule); }
     .masthead a { color: inherit; text-decoration: none; font-size: .875rem; }
-    .edition { color: var(--subtle); font-size: .75rem; white-space: nowrap; }
+    .masthead .rules-trigger { flex-shrink: 0; min-height: 36px; padding: 5px 14px; border-radius: 999px; }
     .intro { text-align: center; padding: 53px 0 25px; }
     h1 { font-size: clamp(2rem, 4.2vw, 3.7rem); font-weight: 500; letter-spacing: .03em; line-height: 1.32; margin: 0; }
     h1 span { display: block; }
@@ -76,6 +76,11 @@
     .end-confirmation .confirmation-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
     .end-confirmation .confirmation-actions .primary { width: auto; }
     .end-confirmation-time { color: var(--subtle); font-variant-numeric: tabular-nums; }
+    .rules-dialog { width: min(calc(100% - 32px), 640px); }
+    .rules-dialog h2 { margin: 0 36px 18px 0; font-size: 1.35rem; }
+    .rules-note { margin: 0 0 8px; font-size: .875rem; line-height: 1.65; }
+    .rules-dialog li + li { margin-top: 5px; }
+    .rules-dialog a { color: #315644; text-underline-offset: .2em; }
     .overview-close:hover { background: #eeeee6; }
     .details .specs { margin-top: 24px; }
     .detail-label { margin: 0 0 5px; font-size: .8125rem; color: var(--subtle); }
@@ -261,8 +266,20 @@
 <body>
   <header class="shell masthead">
     <a href="#" id="home-link">ちょっとおかしい謎解き模擬試験</a>
-    <span class="edition">試作版</span>
+    <button type="button" class="plain rules-trigger" id="open-rules" aria-haspopup="dialog" aria-controls="exam-rules">ルール</button>
   </header>
+  <dialog class="details rules-dialog" id="exam-rules" aria-labelledby="exam-rules-title">
+    <button type="button" class="overview-close" id="close-rules" aria-label="試験ルールを閉じる" autofocus>×</button>
+    <h2 id="exam-rules-title">共通ルール</h2>
+    <ul class="rules">
+      <li>解答の文字の種別（漢字・ひらがな・カタカナなど）は、特に指定がない限りいずれも正解としています。選択問題は、当てはまるものを１つ選択してください。</li>
+      <li>解答は、Weblio辞書掲載の<a href="https://www.weblio.jp/cat/dictionary/sgkdj" target="_blank" rel="noopener noreferrer">『デジタル大辞泉』</a>に、見出し語として記載されている一般的な単語となります。</li>
+      <li>インターネット検索などの調査行為は可能ですが、専門的な知識を問われる問題はありません。</li>
+      <li>解答は、試験終了後の結果ページで確認できます。</li>
+      <li>試験が開始すると制限時間の計測が始まります。</li>
+      <li>試験中にタブを閉じた場合、進行内容は保存されません。</li>
+    </ul>
+  </dialog>
   <main class="shell">
     <div id="home">
       <div class="intro"><h1><span>ちょっとおかしい</span><span>謎解き模擬試験</span></h1></div>
@@ -285,7 +302,11 @@
           <p class="detail-label" id="overview-label">試験概要</p>
           <h2 class="detail-title" id="detail-title" lang="en"></h2>
           <p class="description" id="description"></p>
-          <details id="rule-details" open><summary>試験ルール</summary><ul class="rules" id="rules"></ul></details>
+          <details id="rule-details" open>
+            <summary>本試験のルール</summary>
+            <p class="rules-note">基本的な試験の共通ルールは、トップページ画面右上の「ルール」からご確認ください。</p>
+            <ul class="rules" id="rules"></ul>
+          </details>
         </div>
         <aside aria-label="試験仕様と受検">
           <dl class="specs">
@@ -378,7 +399,11 @@
         name: 'Speed', tag: '悩んでる時間は無い',
         color: '#e9eef0', line: '#c8d3d8', minutes: 10, total: 50,
         description: '難しいだけの謎はストレスだと思うので、簡単な謎だけにしておきました。\n「文字入力が間に合わない」とか、言い訳しないで下さい。',
-        rules: ['問題は自由な順番で解答できます。', '誤答による減点はありません。', '時間切れで自動提出されます。'],
+        rules: [
+          '試験時間は10分、問題は全50問です。',
+          '１問の配点は全て2点、満点は100点の加点方式で採点しています。',
+          '１問にかけられる時間はかなり短く設定されています。',
+        ],
         questions: [
           {
             image: 'images/speed-01.png',
@@ -821,7 +846,7 @@
     get('previous').addEventListener('click', () => select(selected - 1));
     get('next').addEventListener('click', () => select(selected + 1));
     window.addEventListener('keydown', event => {
-      if (get('home').hidden || get('details').open || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      if (get('home').hidden || get('details').open || get('exam-rules').open || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
       const direction = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
       if (!direction) return;
       event.preventDefault();
@@ -1207,6 +1232,9 @@
       get('open-overview').focus();
     }
 
+    const examRules = get('exam-rules');
+    get('open-rules').addEventListener('click', () => examRules.showModal());
+    get('close-rules').addEventListener('click', () => examRules.close());
     const overview = get('details');
     get('open-overview').addEventListener('click', () => {
       if (!exams[selected].comingSoon && !overview.open) overview.showModal();
