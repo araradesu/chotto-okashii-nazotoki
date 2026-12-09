@@ -257,7 +257,7 @@ for (const [index, response] of [
   [15, 'ラベル'], [16, '痛心'], [17, '鳥居'], [18, '転回'], [19, '餘論'],
   [20, '韜晦'], [21, '腸整'], [22, '課目'], [24, 'りれー'], [25, 'こゝろ'],
   [26, 'ＬＩＯＮ'], [27, '安心感'], [28, 'ワイン'], [29, '右中'], [30, 'フイルム'],
-  [31, '鴾'], [32, '折合'], [33, '精緻'], [34, 'ディープ'], [35, 'tomato'],
+  [31, '鴾'], [32, 'oriai'], [33, '精緻'], [34, 'ディープ'], [35, 'tomato'],
   [36, '蠟燭'], [37, '広遠'], [39, '甜菜'], [40, 'ＬＥＦＴ'], [41, '夏'],
   [42, 'ｽﾄﾗｲｷ'], [43, '懐中電灯'], [44, '道傍'], [45, 'ショップ'],
   [46, 'タコ焼き'], [47, 'ＮＯＴＥ'], [48, 'ﾈｯｸﾚｽ'], [49, '強敵'],
@@ -325,11 +325,17 @@ const canonicalAnswers = [
   'Film', 'トキ', 'おりあい', 'せいち', 'Deep', 'TOMATO', 'ろうそく', 'コウエン', '剣', 'てんさい',
   'レフト', 'なつ', 'ストライキ', 'かいちゅうでんとう', 'みちばた', 'SHOP', 'takoyaki', 'NOTE', 'ネックレス', 'きょうてき',
 ];
-assert.deepEqual(get('review').children.map(row => row.children[4].textContent), canonicalAnswers);
-assert.deepEqual(get('review').children.map(row => row.children[0].textContent), Array.from({ length: 50 }, (_, index) => String(index + 1).padStart(2, '0')));
+assert.deepEqual(get('review').children.map(row => row.children[4].children[0].textContent), canonicalAnswers);
+assert.deepEqual(get('review').children.map(row => row.children[0].children[0].textContent), Array.from({ length: 50 }, (_, index) => String(index + 1).padStart(2, '0')));
 assert.ok(get('review').children.every(row => row.children[3].children[0].textContent === '○'));
 assert.equal(get('review').children[0].children[1].textContent, '2点');
-assert.equal(get('review').children[0].children[4].children.length, 0);
+assert.equal(get('review').children[0].children[4].children[0].className, 'review-answer-text');
+get('review').children[32].children[0].children[0].emit('click');
+assert.equal(get('review-preview').open, true);
+assert.equal(get('review-preview-title').textContent, '第33問');
+assert.equal(get('review-preview-image').src, 'images/speed-33.png');
+get('close-review-preview').emit('click');
+assert.equal(get('review-preview').open, false);
 const rankForScore = vm.runInContext('rankForScore', context);
 for (const [minimum, maximum, rank] of [
   [0, 19, '８級'], [20, 29, '７級'], [30, 39, '６級'], [40, 49, '５級'], [50, 59, '４級'],
@@ -417,11 +423,11 @@ assert.equal(get('answer-time').textContent, '10分00秒');
 assert.equal(get('review').children[1].children[2].textContent, '違う');
 const officialAnswer = get('review').children[1].children[4];
 officialAnswer.children[0].emit('click');
-assert.equal(officialAnswer.textContent, 'かふぇ');
+assert.equal(officialAnswer.children[0].textContent, 'かふぇ');
 get('switch-result').emit('click');
 assert.equal(get('points-score').textContent, '4点');
 get('switch-result').emit('click');
-assert.equal(get('review').children[1].children[4].textContent, 'かふぇ');
+assert.equal(get('review').children[1].children[4].children[0].textContent, 'かふぇ');
 get('extend-exam').emit('click');
 assert.equal(questionButtons()[1].attributes.get('data-extension-state'), 'correct');
 get('end-exam').emit('click');
