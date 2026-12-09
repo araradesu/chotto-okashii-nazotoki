@@ -1245,13 +1245,13 @@
           ].join('\n');
           return `https://twitter.com/intent/tweet?text=${encodeURIComponent(post)}`;
         };
-        shareParticipation.href = postLink([`「${examName}」を受験した！`]);
+        shareParticipation.href = postLink([`時間が短すぎる検定「${examName}」を受験した！`]);
         shareResult.href = postLink([
-          '＜受験結果＞',
-          `試験名：${examName}`,
-          `点数：${score}点`,
+          `時間が短すぎる試験「${examName}」を受験した！`,
           '',
-          `【${rank}】合格！`,
+          '＜受験結果＞',
+          `得点：${score}点`,
+          `【${rank}】認定！`,
         ]);
       }
       const rankLabel = get('rank-label');
