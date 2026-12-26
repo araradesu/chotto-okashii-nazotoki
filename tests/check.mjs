@@ -93,7 +93,7 @@ function selection(name, minutes, count) {
     assert.equal(get('detail-title').textContent, name);
     assert.equal(get('duration').textContent, minutes);
     assert.equal(get('total').textContent, count);
-    assert.match(centered[0].innerHTML, /悩んでる時間は無い/);
+    assert.match(centered[0].innerHTML, name === 'Link' ? /全部繋がってる/ : /悩んでる時間は無い/);
     assert.match(centered[0].innerHTML, /stat-icon clock/);
     assert.match(centered[0].innerHTML, /stat-icon questions/);
     assert.doesNotMatch(centered[0].innerHTML, /仮仕様|card-kind/);
@@ -110,7 +110,7 @@ function swipe(pointerType, dx) {
 
 selection('Speed', 10, 50);
 get('next').emit('click');
-selection('Deep');
+selection('Link', 25, 20);
 window.emit('keydown', { key: 'ArrowRight' });
 selection('Order');
 swipe('mouse', -105);
@@ -319,7 +319,7 @@ assert.equal(participationUrl.searchParams.get('text'), `#ちょっとおかし�
 時間が短すぎる試験「Speed」を受験した！
 
 受験はコチラから↓
-https://araradesu.github.io/chotto-okashii-nazotoki-test/share/speed/participation.html`);
+https://araradesu.github.io/chotto-okashii-nazotoki/share/speed/participation.html`);
 assert.equal(get('share-result').hidden, false);
 const shareUrl = new URL(get('share-result').href);
 assert.equal(shareUrl.origin + shareUrl.pathname, 'https://twitter.com/intent/tweet');
@@ -331,7 +331,7 @@ assert.equal(shareUrl.searchParams.get('text'), `#ちょっとおかしい謎解
 【１級】認定！
 
 受験はコチラから↓
-https://araradesu.github.io/chotto-okashii-nazotoki-test/share/speed/1.html`);
+https://araradesu.github.io/chotto-okashii-nazotoki/share/speed/1.html`);
 assert.equal(get('rank-number').textContent, '1');
 assert.equal(get('rank-prefix').textContent, '');
 assert.equal(get('rank-label').dataset.rank, '１級');
@@ -510,7 +510,7 @@ assert.equal(get('results').hidden, true);
 advance(3000);
 assert.equal(get('points-score').textContent, '1点');
 assert.equal(get('answer-time').textContent, '1分30秒');
-// Open the unpublished Link preview and verify its free navigation and scoring.
+// Open the Link title from a share link and verify its free navigation and scoring.
 get('return').emit('click');
 window.location = { search: '?exam=link' };
 const linkContext = vm.createContext({

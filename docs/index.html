@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ja">
 <head>
-  <meta name="robots" content="noindex, nofollow">
+  <meta name="google-site-verification" content="yg8DKJK02POi1JllcGW7CSIsxUiCD3e_nBgg3WdMV-s" />
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="少しおかしな謎解きの検定試験に挑戦できるサイト。">
@@ -829,8 +829,7 @@
       }
     ];
 
-    const linkPreview = window.location?.pathname?.startsWith('/chotto-okashii-nazotoki-test/') || window.location?.search === '?exam=link';
-    if (linkPreview) {
+    {
       const suppliedQuestions = [
         { points: 2, answers: ['かめ', '亀', '甕', '瓶', '洋犬'] },
         { points: 3, answers: ['たけ', '竹', '丈', '岳', '他家', '茸', 'タケ', '丈け'] },
@@ -854,7 +853,7 @@
         { points: 8, answers: ['てにをは'], image: 'images/link-20-v2.jpg' },
       ];
       exams[1] = {
-        name: 'Link', cardPattern: 'network', tag: '全部繋がってる', resultId: 'Link-preview',
+        name: 'Link', cardPattern: 'network', tag: '全部繋がってる',
         color: '#e5efe7', line: '#aec7b5', minutes: 25, total: suppliedQuestions.length,
         shareOpening: '全問題が繋がってる試験「Link」を受験した！',
         description: 'この試験で出題されるすべての問題は、解き明かすために「他の問題の情報」が必要です。',
@@ -950,7 +949,7 @@
       stage.append(card);
       return card;
     });
-    let selected = linkPreview && window.location?.search !== '?exam=speed' ? 1 : 0;
+    let selected = window.location?.search === '?exam=link' ? 1 : 0;
     let gesture;
     let attempt;
 
@@ -1392,7 +1391,7 @@
       if (official) {
         const examName = attempt.exam.name;
         const opening = attempt.exam.shareOpening ?? `時間が短すぎる試験「${examName}」を受験した！`;
-        const shareBase = 'https://araradesu.github.io/chotto-okashii-nazotoki-test/';
+        const shareBase = 'https://araradesu.github.io/chotto-okashii-nazotoki/';
         const examSlug = examName.toLowerCase();
         const rankSlug = rank.normalize('NFKC').replace('準', 'pre-').replace('級', '');
         const postLink = (lines, page) => {
