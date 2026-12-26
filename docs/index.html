@@ -829,6 +829,8 @@
       }
     ];
 
+    const linkReleaseAt = Date.parse('2026-12-27T12:00:00+09:00');
+    const linkReleasePending = Date.now() < linkReleaseAt;
     {
       const suppliedQuestions = [
         { points: 2, answers: ['かめ', '亀', '甕', '瓶', '洋犬'] },
@@ -853,7 +855,7 @@
         { points: 8, answers: ['てにをは'], image: 'images/link-20-v2.jpg' },
       ];
       exams[1] = {
-        name: 'Link', cardPattern: 'network', tag: '全部繋がってる',
+        name: 'Link', comingSoon: linkReleasePending, cardPattern: 'network', tag: '全部繋がってる',
         color: '#e5efe7', line: '#aec7b5', minutes: 25, total: suppliedQuestions.length,
         shareOpening: '全問題が繋がってる試験「Link」を受験した！',
         description: 'この試験で出題されるすべての問題は、解き明かすために「他の問題の情報」が必要です。',
@@ -1502,6 +1504,7 @@
       if (!attempt || !quiz.hidden) return;
       stopResultReveal();
       attempt = undefined;
+      if (refreshForLinkRelease()) return;
       get('exam-intro').hidden = true;
       get('session').hidden = true;
       get('home').hidden = false;
@@ -1633,7 +1636,17 @@
       else finish(attempt.endRequestedAt);
     });
     quiz.addEventListener('submit', event => event.preventDefault());
+    function refreshForLinkRelease() {
+      if (!linkReleasePending || Date.now() < linkReleaseAt || attempt) return false;
+      window.location.reload();
+      return true;
+    }
+
+    if (linkReleasePending) {
+      window.setTimeout(refreshForLinkRelease, Math.max(0, linkReleaseAt - Date.now()));
+    }
     document.addEventListener('visibilitychange', () => {
+      if (refreshForLinkRelease()) return;
       if (attempt?.deadline !== undefined && attempt.endedAt === undefined && !quiz.hidden) updateTimer();
     });
     select(selected);

@@ -60,9 +60,10 @@ window.localStorage = {
   getItem: key => savedResults.get(key) ?? null,
   setItem: (key, value) => savedResults.set(key, value),
 };
-let now = 0;
+const linkReleaseAt = Date.parse('2026-12-27T12:00:00+09:00');
+let now = linkReleaseAt;
 const context = vm.createContext({
-  document, window, performance: { now: () => now }, Date: { now: () => now }, clearInterval(id) { intervals.delete(id); }
+  document, window, performance: { now: () => now }, Date: { now: () => now, parse: Date.parse }, clearInterval(id) { intervals.delete(id); }
 });
 vm.runInContext(html.match(/<script>([\s\S]+)<\/script>/)[1], context);
 const normalize = vm.runInContext('normalize', context);
@@ -514,7 +515,7 @@ assert.equal(get('answer-time').textContent, '1分30秒');
 get('return').emit('click');
 window.location = { search: '?exam=link' };
 const linkContext = vm.createContext({
-  document, window, performance: { now: () => now }, Date: { now: () => now },
+  document, window, performance: { now: () => now }, Date: { now: () => now, parse: Date.parse },
   clearInterval(id) { intervals.delete(id); }
 });
 vm.runInContext(html.match(/<script>([\s\S]+)<\/script>/)[1], linkContext);
@@ -559,4 +560,18 @@ for (let number = 1; number <= 20; number++) {
   const filename = `../docs/images/link-explanations/${String(number).padStart(2, '0')}.png`;
   assert.ok(readFileSync(new URL(filename, import.meta.url)).length > 0);
 }
+// Links opened before noon cannot start Link and reload at the release time.
+now = linkReleaseAt - 1000;
+let reloaded = false;
+window.location = { search: '?exam=link', reload() { reloaded = true; } };
+const beforeReleaseContext = vm.createContext({
+  document, window, performance: { now: () => now }, Date: { now: () => now, parse: Date.parse },
+  clearInterval(id) { intervals.delete(id); }
+});
+vm.runInContext(html.match(/<script>([\s\S]+)<\/script>/)[1], beforeReleaseContext);
+assert.equal(get('start').disabled, true);
+advance(999);
+assert.equal(reloaded, false);
+advance(1);
+assert.equal(reloaded, true);
 console.log('Pass: card selection, pointer and keyboard handling, central snap state, content synchronization, answer retention, scoring, forward-only navigation, and timed submission.');
