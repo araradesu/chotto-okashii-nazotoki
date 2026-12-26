@@ -570,6 +570,7 @@ const beforeReleaseContext = vm.createContext({
 });
 vm.runInContext(html.match(/<script>([\s\S]+)<\/script>/)[1], beforeReleaseContext);
 assert.equal(get('start').disabled, true);
+assert.match(vm.runInContext('cards[1].innerHTML', beforeReleaseContext), /2026\/12\/27 12:00 Start/);
 advance(999);
 assert.equal(reloaded, false);
 advance(1);
