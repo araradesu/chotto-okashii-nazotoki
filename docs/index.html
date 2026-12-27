@@ -63,7 +63,6 @@
     .stat-icon.questions::after { content: ''; position: absolute; inset: 4px 2px auto; height: 4px; border-block: 1px solid; }
     .card[data-coming-soon="true"] { grid-template-rows: 1fr; background: repeating-linear-gradient(135deg, #ededed 0 10px, #e8e8e8 10px 20px); border-color: #c9c9c9; color: #505050; }
     .card-status { display: inline-flex; align-items: center; gap: 8px; margin-top: 14px; padding: 5px 10px; border-radius: 3px; background: #dadada; color: #414141; font-size: .75rem; letter-spacing: .08em; }
-    .card-start-time { display: block; margin-top: 10px; font-size: .75rem; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
     .lock-icon { position: relative; width: 10px; height: 8px; margin-top: 4px; border-radius: 2px; background: currentColor; }
     .lock-icon::before { content: ''; position: absolute; inset: -5px 2px auto; height: 6px; border: 1px solid; border-radius: 4px 4px 0 0; }
     .card-name { display: block; font: 600 clamp(2.55rem, 5.3vw, 4.45rem)/1 var(--sans); letter-spacing: -.045em; }
@@ -830,8 +829,6 @@
       }
     ];
 
-    const linkReleaseAt = Date.parse('2026-12-27T12:00:00+09:00');
-    const linkReleasePending = Date.now() < linkReleaseAt;
     {
       const suppliedQuestions = [
         { points: 2, answers: ['かめ', '亀', '甕', '瓶', '洋犬'] },
@@ -856,7 +853,7 @@
         { points: 8, answers: ['てにをは'], image: 'images/link-20-v2.jpg', explanationVersion: 2 },
       ];
       exams[1] = {
-        name: 'Link', comingSoon: linkReleasePending, startLabel: '2026/12/27 12:00 Start', cardPattern: 'network', tag: '全部繋がってる',
+        name: 'Link', cardPattern: 'network', tag: '全部繋がってる',
         color: '#e5efe7', line: '#aec7b5', minutes: 25, total: suppliedQuestions.length,
         shareOpening: '全問題が繋がってる試験「Link」を受験した！',
         description: 'この試験で出題されるすべての問題は、解き明かすために「他の問題の情報」が必要です。',
@@ -937,8 +934,7 @@
       card.style.setProperty('--card-line', exam.line);
       const title = `<span class="card-name" lang="en">${exam.name}</span>`;
       if (exam.comingSoon) {
-        const startLabel = exam.startLabel ? `<span class="card-start-time" lang="en">${exam.startLabel}</span>` : '';
-        card.innerHTML = `<span><span class="card-status" lang="en"><span class="lock-icon" aria-hidden="true"></span>Coming Soon</span>${startLabel}</span>`;
+        card.innerHTML = `<span><span class="card-status" lang="en"><span class="lock-icon" aria-hidden="true"></span>Coming Soon</span></span>`;
       } else {
         card.innerHTML = `<span>${title}<span class="card-tag">${exam.tag}</span></span>
           <span class="card-meta"><span><span class="stat-icon clock" aria-hidden="true"></span><span class="sr-only">制限時間</span>${exam.minutes}分</span>
@@ -1507,7 +1503,6 @@
       if (!attempt || !quiz.hidden) return;
       stopResultReveal();
       attempt = undefined;
-      if (refreshForLinkRelease()) return;
       get('exam-intro').hidden = true;
       get('session').hidden = true;
       get('home').hidden = false;
@@ -1639,17 +1634,7 @@
       else finish(attempt.endRequestedAt);
     });
     quiz.addEventListener('submit', event => event.preventDefault());
-    function refreshForLinkRelease() {
-      if (!linkReleasePending || Date.now() < linkReleaseAt || attempt) return false;
-      window.location.reload();
-      return true;
-    }
-
-    if (linkReleasePending) {
-      window.setTimeout(refreshForLinkRelease, Math.max(0, linkReleaseAt - Date.now()));
-    }
     document.addEventListener('visibilitychange', () => {
-      if (refreshForLinkRelease()) return;
       if (attempt?.deadline !== undefined && attempt.endedAt === undefined && !quiz.hidden) updateTimer();
     });
     select(selected);

@@ -60,10 +60,9 @@ window.localStorage = {
   getItem: key => savedResults.get(key) ?? null,
   setItem: (key, value) => savedResults.set(key, value),
 };
-const linkReleaseAt = Date.parse('2026-12-27T12:00:00+09:00');
-let now = linkReleaseAt;
+let now = 0;
 const context = vm.createContext({
-  document, window, performance: { now: () => now }, Date: { now: () => now, parse: Date.parse }, clearInterval(id) { intervals.delete(id); }
+  document, window, performance: { now: () => now }, Date: { now: () => now }, clearInterval(id) { intervals.delete(id); }
 });
 vm.runInContext(html.match(/<script>([\s\S]+)<\/script>/)[1], context);
 const normalize = vm.runInContext('normalize', context);
@@ -514,12 +513,14 @@ assert.equal(get('answer-time').textContent, '1分30秒');
 // Open the Link title from a share link and verify its free navigation and scoring.
 get('return').emit('click');
 window.location = { search: '?exam=link' };
+savedResults.set('chotto-nazotoki:last-result:Link', JSON.stringify({ rank: '３級', score: 68, seconds: 1500 }));
 const linkContext = vm.createContext({
-  document, window, performance: { now: () => now }, Date: { now: () => now, parse: Date.parse },
+  document, window, performance: { now: () => now }, Date: { now: () => now },
   clearInterval(id) { intervals.delete(id); }
 });
 vm.runInContext(html.match(/<script>([\s\S]+)<\/script>/)[1], linkContext);
 assert.equal(get('detail-title').textContent, 'Link');
+assert.equal(vm.runInContext("lastResultLabels.get('Link').textContent", linkContext), '3級 · 68点 · 25:00');
 assert.equal(get('duration').textContent, 25);
 assert.equal(get('total').textContent, 20);
 get('open-overview').emit('click');
@@ -560,19 +561,4 @@ for (let number = 1; number <= 20; number++) {
   const filename = `../docs/images/link-explanations/${String(number).padStart(2, '0')}.png`;
   assert.ok(readFileSync(new URL(filename, import.meta.url)).length > 0);
 }
-// Links opened before noon cannot start Link and reload at the release time.
-now = linkReleaseAt - 1000;
-let reloaded = false;
-window.location = { search: '?exam=link', reload() { reloaded = true; } };
-const beforeReleaseContext = vm.createContext({
-  document, window, performance: { now: () => now }, Date: { now: () => now, parse: Date.parse },
-  clearInterval(id) { intervals.delete(id); }
-});
-vm.runInContext(html.match(/<script>([\s\S]+)<\/script>/)[1], beforeReleaseContext);
-assert.equal(get('start').disabled, true);
-assert.match(vm.runInContext('cards[1].innerHTML', beforeReleaseContext), /2026\/12\/27 12:00 Start/);
-advance(999);
-assert.equal(reloaded, false);
-advance(1);
-assert.equal(reloaded, true);
 console.log('Pass: card selection, pointer and keyboard handling, central snap state, content synchronization, answer retention, scoring, forward-only navigation, and timed submission.');
