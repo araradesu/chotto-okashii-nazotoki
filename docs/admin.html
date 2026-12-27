@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>本番の受験集計</title>
+  <style>
+    :root { font: 1rem/1.6 system-ui, sans-serif; color: #252923; background: #faf9f5; }
+    body { max-width: 760px; margin: 2rem auto; padding: 0 1rem; }
+    form, section { padding: 1rem; background: #fffefa; border: 1px solid #d9d9cf; border-radius: .5rem; }
+    label { display: grid; gap: .2rem; margin-bottom: .75rem; }
+    input, button, select { font: inherit; padding: .4rem .6rem; }
+    input { max-width: 22rem; }
+    table { width: 100%; border-collapse: collapse; text-align: right; font-variant-numeric: tabular-nums; }
+    th, td { border-bottom: 1px solid #d9d9cf; padding: .4rem; }
+    th:first-child { text-align: left; }
+    dl { display: flex; flex-wrap: wrap; gap: 2rem; }
+    dd { font-size: 1.5rem; margin: 0; font-weight: 650; }
+    #status { min-height: 1.6rem; }
+  </style>
+  <script src="stats-config.js" defer></script>
+  <script src="exam-stats.js" defer></script>
+  <script src="admin.js" defer></script>
+</head>
+<body>
+  <main>
+    <h1>本番の受験集計</h1>
+    <p id="status" role="status"></p>
+    <form id="login" hidden>
+      <label>メールアドレス <input id="email" type="email" autocomplete="username" required></label>
+      <label>パスワード <input id="password" type="password" autocomplete="current-password" required></label>
+      <button type="submit">ログイン</button>
+    </form>
+    <section id="dashboard" hidden aria-label="本試験の集計結果">
+      <label>試験 <select id="exam"><option>Speed</option><option>Link</option></select></label>
+      <button id="refresh" type="button">更新</button>
+      <button id="logout" type="button">ログアウト</button>
+      <dl>
+        <div><dt>受験完了数</dt><dd id="count">—</dd></div>
+        <div><dt>平均点</dt><dd id="average">—</dd></div>
+      </dl>
+      <table>
+        <caption>問題別の集計（提出数が分母）</caption>
+        <thead><tr><th scope="col">問題</th><th scope="col">正解率</th><th scope="col">未解答率</th></tr></thead>
+        <tbody id="questions"></tbody>
+      </table>
+    </section>
+  </main>
+</body>
+</html>

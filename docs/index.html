@@ -484,6 +484,8 @@
       </div>
     </dialog>
   </main>
+  <script src="stats-config.js"></script>
+  <script src="exam-stats.js"></script>
   <script>
     const exams = [
       {
@@ -1283,6 +1285,9 @@
         attempt.official.seconds = Math.floor(Math.max(0, elapsed - attempt.startedAt) / 1000);
         saveLastResult(attempt.exam, attempt.official);
         showResults(attempt.official, true);
+        window.examStats?.submit(attempt.exam.name, attempt.official.entries)?.catch(error => {
+          console.warn('集計の送信に失敗しました。', error.message);
+        });
       }, 3000);
     }
 
