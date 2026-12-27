@@ -850,10 +850,10 @@
         { points: 5, answers: ['へそ', '臍', '綣'] },
         { points: 7, answers: ['いえ', '家'] },
         { points: 7, answers: ['うわさ', '噂'] },
-        { points: 7, answers: ['おとな', '大人'] },
+        { points: 7, answers: ['おとな', '大人'], explanationVersion: 2 },
         { points: 5, answers: ['せんろ', '線路'] },
         { points: 5, answers: ['あられ', '霰'] },
-        { points: 8, answers: ['てにをは'], image: 'images/link-20-v2.jpg' },
+        { points: 8, answers: ['てにをは'], image: 'images/link-20-v2.jpg', explanationVersion: 2 },
       ];
       exams[1] = {
         name: 'Link', comingSoon: linkReleasePending, startLabel: '2026/12/27 12:00 Start', cardPattern: 'network', tag: '全部繋がってる',
@@ -865,12 +865,13 @@
           '１問の配点は、難易度によって2点～8点の傾斜配点となっています。',
           '色を識別する必要のある問題が出題されます。',
         ],
-        questions: suppliedQuestions.map(({ points, answers, image }, index) => {
+        questions: suppliedQuestions.map(({ points, answers, image, explanationVersion }, index) => {
           const number = index + 1;
           return {
             number,
             image: image ?? `images/link-${String(number).padStart(2, '0')}.jpg`,
             explanationImage: `images/link-explanations/${String(number).padStart(2, '0')}.png`,
+            explanationVersion,
             alt: `Link 第${number}問の問題画像`,
             points,
             answers,
